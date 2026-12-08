@@ -1,0 +1,225 @@
+{
+  "targets": {
+    "uiComponent": 400,
+    "domainAndHook": 450,
+    "imperativeScene": 500,
+    "persistence": 500
+  },
+  "exceptions": [
+    {
+      "path": "src/domain/mission-serialization.ts",
+      "maxLines": 528,
+      "why": "Mission import/export validation and identity remapping remain one serialization boundary. Keep this reviewed ceiling fixed while a dedicated follow-up separates transformation helpers without changing snapshot semantics."
+    },
+    {
+      "path": "src/features/library/library.tsx",
+      "maxLines": 583,
+      "why": "Library route composes project and resource surfaces with dialog and announcement state; hold this ceiling until a focused composition split preserves dialog focus and persistence callbacks."
+    },
+    {
+      "path": "src/features/scene/mission-scene.tsx",
+      "maxLines": 898,
+      "why": "MissionScene owns Viewer creation, cleanup, scene interaction coordination, and terrain-aware placement for transient mission geometry; keep terrain sampling at this boundary until a lifecycle-safe extraction is reviewed."
+    },
+    {
+      "path": "src/features/scene/scene-camera-gestures.ts",
+      "maxLines": 547,
+      "why": "Camera pointer arbitration, gesture state, listener ordering, and disposal are one lifecycle; splitting solely for line count would scatter cancellation and restoration ownership."
+    },
+    {
+      "path": "src/features/design/sequence/ai-workflow-card.tsx",
+      "maxLines": 654,
+      "why": "This card currently owns the AI workflow editor interaction and preview state. Keep the ceiling fixed and split only after a focused component boundary is reviewed."
+    },
+    {
+      "path": "src/features/design/sequence/area-inspector-card.tsx",
+      "maxLines": 496,
+      "why": "Area inspection currently coordinates generated routes, capture settings, and geometry edits in one user flow. Keep the ceiling fixed pending a focused inspector extraction."
+    },
+    {
+      "path": "src/features/library/dialogs/account-menu-dialogs.tsx",
+      "maxLines": 476,
+      "why": "The account menu dialog family is grouped behind one owner and retains shared preferences and account dialog contracts. Keep the ceiling fixed pending a family split."
+    },
+    {
+      "path": "src/features/library/dialogs/workspace-resource-dialogs.tsx",
+      "maxLines": 518,
+      "why": "World, Drone, and AI model resource editors share workspace persistence and confirmation behavior. Keep the ceiling fixed pending a resource-family split."
+    },
+    {
+      "path": "src/features/library/workspace/use-library-projects.ts",
+      "maxLines": 502,
+      "why": "Workspace-scoped project state and CRUD share one persistence lifecycle; hold this ceiling until state and persistence can be separated without changing save semantics."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-charts.tsx",
+      "maxLines": 563,
+      "why": "The report charts now share request-result selection and detection-class summaries, with their scales, legends, and interaction state kept together."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-data.ts",
+      "maxLines": 662,
+      "why": "Run contracts and the immutable Mission Insights sample catalog form the feature data source; keep sample identities and report mappings stable."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-flight-replay.tsx",
+      "maxLines": 652,
+      "why": "Replay timing, derived telemetry frames, and playback controls share one sample timeline and interaction contract."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-ai-models.tsx",
+      "maxLines": 633,
+      "why": "Model inventory and request results share model/request identity, selection, and related request table behavior."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-data.ts",
+      "maxLines": 951,
+      "why": "This adapter maps bundled Mission Insights samples to report records, artifacts, and media while preserving evidence order and IDs."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-flight-path-3d.tsx",
+      "maxLines": 528,
+      "why": "Plotly setup, camera ownership, trace conversion, and disposal form one 3D flight-path lifecycle."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-flight-path.tsx",
+      "maxLines": 1392,
+      "why": "The Flight Path report owns its summary, legend, map, coordinate projection, and detail view. These are clear future extraction seams; lock the exact current ceiling until a dedicated behavior-preserving refactor validates them."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-media-files.tsx",
+      "maxLines": 447,
+      "why": "The report file tree and selected-file details share artifact and availability models. Hold the current ceiling pending a focused split with the node/selection contract preserved."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-media-metadata.tsx",
+      "maxLines": 488,
+      "why": "Metadata rows and media metadata panels share the same formatting and availability values. Hold the exact ceiling until a reusable presentation contract is established."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-media-preview.tsx",
+      "maxLines": 859,
+      "why": "Preview playback, seek timeline, and event markers coordinate the same media clock and selected evidence. Hold the current ceiling pending a tested extraction that preserves seeking and cleanup."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-media-tab.tsx",
+      "maxLines": 647,
+      "why": "The Media tab owns filters, artifact selection, and composition of file, metadata, and preview views. Hold the exact ceiling until their selection state has a reviewed boundary."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-timeline-action-detail.tsx",
+      "maxLines": 778,
+      "why": "Action detail, artifact references, and evidence images share the same report action and file mapping. Hold the current ceiling pending a focused subview extraction with those mappings unchanged."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-report-timeline.tsx",
+      "maxLines": 928,
+      "why": "Timeline filtering, sorting, event-stream grouping, and action tables share event identity and ordering rules. Hold the exact ceiling until table and event-stream views can be separated with those contracts preserved."
+    },
+    {
+      "path": "src/features/studio/report-table.tsx",
+      "maxLines": 515,
+      "why": "The report list owns its fixture mapping, status rendering, and column composition. Hold the current ceiling until a focused data/presentation boundary is reviewed."
+    },
+    {
+      "path": "src/pages/mission-studio-page.tsx",
+      "maxLines": 495,
+      "why": "Mission Studio page composes route state and major feature panels; hold this ceiling until a focused shell split preserves route and scene ownership."
+    },
+    {
+      "path": "src/domain/mission-types.ts",
+      "maxLines": 534,
+      "why": "Core mission, map-scene, and terrain data contracts remain grouped at the domain boundary; hold this exact ceiling until a focused type-module split preserves public exports."
+    },
+    {
+      "path": "src/features/design/drawing/zone-draft-panel.tsx",
+      "maxLines": 505,
+      "why": "Zone draft controls share drawing geometry, sizing, and validation state; hold this exact ceiling until a focused view extraction preserves drawing behavior."
+    },
+    {
+      "path": "src/features/library/create-wizard/world-step.tsx",
+      "maxLines": 787,
+      "why": "World step coordinates 2D map datasets, elevation, 3D world selection, and import feedback; hold this ceiling until a focused subview split preserves selected map/elevation associations."
+    },
+    {
+      "path": "src/features/library/database/store.ts",
+      "maxLines": 711,
+      "why": "Library seed hydration, record validation, and migrations share the persisted data boundary; hold this ceiling until a focused migration/store split preserves legacy data behavior."
+    },
+    {
+      "path": "src/features/library/dialogs/map-data-import-drawer.tsx",
+      "maxLines": 536,
+      "why": "Map-data file selection, inspection, pairing, and import feedback form one user flow; retain the exact current ceiling until a focused step extraction preserves dataset association."
+    },
+    {
+      "path": "src/features/map-data/map-data.ts",
+      "maxLines": 617,
+      "why": "Map and elevation parsing share coordinate transforms, validation, and scene-layer normalization; hold this ceiling until a focused parser split preserves GeoJSON/GeoPackage/GeoTIFF contracts."
+    },
+    {
+      "path": "src/features/scene/scene-viewer-runtime.ts",
+      "maxLines": 801,
+      "why": "Viewer runtime integrations share initialization, terrain-aware model and footprint placement, retry, and disposal order; retain the current ceiling until a tested module split preserves lifecycle guards."
+    },
+    {
+      "path": "src/features/scene/sync-capture-layer.ts",
+      "maxLines": 525,
+      "why": "Capture footprints and gimbal beams share camera projection, terrain clipping, and scene entity ownership; retain the current ceiling until a focused geometry extraction preserves these contracts."
+    },
+    {
+      "path": "src/features/simulation/simulation-panel.tsx",
+      "maxLines": 475,
+      "why": "Simulation status, controls, detail tabs, and the wind environment settings subpage share one inspector lifecycle; retain the current ceiling until the subpage composition is extracted without changing panel state behavior."
+    },
+    {
+      "path": "src/features/simulation/wind-particle-overlay.tsx",
+      "maxLines": 472,
+      "why": "Wind particle overlay owns its rendering and animation lifecycle; hold this ceiling until a focused renderer extraction preserves cleanup and visual behavior."
+    },
+    {
+      "path": "src/features/library/drone-profile/drone-geometry-fields.tsx",
+      "maxLines": 635,
+      "why": "Parametric geometry fields now include payload and advanced motor controls in the cohesive drone editor; hold this reviewed ceiling pending a focused field-family extraction."
+    },
+    {
+      "path": "src/features/library/drone-profile/drone-profile-editor-page.tsx",
+      "maxLines": 751,
+      "why": "Drone profile editor coordinates source onboarding, profile lifecycle, geometry, payload, appearance, and save persistence; hold this reviewed ceiling pending a focused section extraction."
+    },
+    {
+      "path": "src/features/library/drone-profile/preview/drone-geometry.ts",
+      "maxLines": 2473,
+      "why": "Procedural analytical quadcopter archetype generator coordinates analytical meshes, material bindings, accessories, and the Blank quadcopter preview dispatch for 9 archetypes. Keep the focused preview generation boundary cohesive."
+    },
+    {
+      "path": "src/features/library/drone-profile/preview/drone-preview.tsx",
+      "maxLines": 520,
+      "why": "Three.js interactive drone viewport controls orbit, zoom, preset views, and canvas lifecycle; it owns the FPVBuilder RoomEnvironment texture lifecycle for the blank model."
+    },
+    {
+      "path": "src/features/library/pages/drones-page.tsx",
+      "maxLines": 409,
+      "why": "Drone listing owns source filters, card ownership, thumbnail selection, payload metadata, and card actions; hold this ceiling pending a focused card subcomponent extraction."
+    },
+    {
+      "path": "src/features/library/drone-profile/preview/fpvbuilder/drone-spec.ts",
+      "maxLines": 663,
+      "why": "Vendored FPVBuilder configuration and generated component specifications remain together with the source component catalog. Mission Studio camera position and yaw/pitch mapping keeps the camera harness and MIPI ribbon attached to the active sensor; keep this revision-matched source ceiling while Mission Studio applies only its adapter contract."
+    },
+    {
+      "path": "src/features/library/drone-profile/preview/fpvbuilder/procedural-drone.ts",
+      "maxLines": 4610,
+      "why": "Vendored FPVBuilder generator preserves cohesive hardware meshes, source materials, and procedural textures. Mission Studio keeps the source upper plate fixed, resizes only the lower plate from Body X/Y, and rotates joined freestyle arms rigidly from the plate perimeter; motor leads, ties, and clips share the same pivot transform. Existing joint/camera adapters remain together until a focused source adapter extraction."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-page-sections.tsx",
+      "maxLines": 401,
+      "why": "Overview sections share mission-level data and their report composition contract; retain current ceiling until a focused composition boundary is reviewed."
+    },
+    {
+      "path": "src/features/studio/mission-insights/mission-insights-planner-events.tsx",
+      "maxLines": 552,
+      "why": "Replay search, status and tag filters, artifact filtering, event seeking, and evidence drawer share event identity and artifact mappings."
+    }
+  ]
+}

@@ -1,0 +1,797 @@
+{
+  "id": "m-local-mv909q3g-101",
+  "name": "Satorini Island Reconnaissance flight",
+  "world": "Blank space",
+  "worldType": "2D",
+  "vehicle": "Drone x500 Livox Mid 360",
+  "spawn": {
+    "x": 305.6,
+    "y": 460.5
+  },
+  "takeoffAltM": 12,
+  "targetSpeedMS": 2,
+  "returnHomeOnEnd": true,
+  "cameraSafetyCheck": true,
+  "routes": [],
+  "waypoints": [
+    {
+      "id": "wp-mwncauvg-540",
+      "seq": 1,
+      "x": -211.98,
+      "y": -328.24,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8040",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-541",
+      "seq": 2,
+      "x": -105.99,
+      "y": -328.24,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8041",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-542",
+      "seq": 3,
+      "x": 0,
+      "y": -328.24,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8042",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-543",
+      "seq": 4,
+      "x": 105.99,
+      "y": -328.24,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8043",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-544",
+      "seq": 5,
+      "x": 211.98,
+      "y": -328.24,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8044",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-545",
+      "seq": 6,
+      "x": 335.14,
+      "y": -201.65,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8045",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-546",
+      "seq": 7,
+      "x": 201.08,
+      "y": -201.65,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8046",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-547",
+      "seq": 8,
+      "x": 67.03,
+      "y": -201.65,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8047",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-548",
+      "seq": 9,
+      "x": -67.03,
+      "y": -201.65,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8048",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-549",
+      "seq": 10,
+      "x": -201.08,
+      "y": -201.65,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8049",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-550",
+      "seq": 11,
+      "x": -335.14,
+      "y": -201.65,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8050",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-551",
+      "seq": 12,
+      "x": -383.41,
+      "y": -75.07,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8051",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-552",
+      "seq": 13,
+      "x": -255.61,
+      "y": -75.07,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8052",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-553",
+      "seq": 14,
+      "x": -127.8,
+      "y": -75.07,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8053",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-554",
+      "seq": 15,
+      "x": 0,
+      "y": -75.07,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8054",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-555",
+      "seq": 16,
+      "x": 127.8,
+      "y": -75.07,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8055",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-556",
+      "seq": 17,
+      "x": 255.61,
+      "y": -75.07,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8056",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvg-557",
+      "seq": 18,
+      "x": 383.41,
+      "y": -75.07,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8057",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-558",
+      "seq": 19,
+      "x": 388.1,
+      "y": 51.52,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8058",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-559",
+      "seq": 20,
+      "x": 258.73,
+      "y": 51.52,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8059",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-560",
+      "seq": 21,
+      "x": 129.37,
+      "y": 51.52,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8060",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-561",
+      "seq": 22,
+      "x": 0,
+      "y": 51.52,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8061",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-562",
+      "seq": 23,
+      "x": -129.37,
+      "y": 51.52,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8062",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-590",
+      "seq": 24,
+      "x": -258.73,
+      "y": 51.52,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8063",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-564",
+      "seq": 25,
+      "x": -388.1,
+      "y": 51.52,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8064",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-565",
+      "seq": 26,
+      "x": -347.78,
+      "y": 178.1,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8065",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-586",
+      "seq": 27,
+      "x": -208.67,
+      "y": 178.1,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8066",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-567",
+      "seq": 28,
+      "x": -69.56,
+      "y": 178.1,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8067",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-568",
+      "seq": 29,
+      "x": 69.56,
+      "y": 178.1,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8068",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-582",
+      "seq": 30,
+      "x": 208.67,
+      "y": 178.1,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8069",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-570",
+      "seq": 31,
+      "x": 347.78,
+      "y": 178.1,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8070",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-571",
+      "seq": 32,
+      "x": 245.11,
+      "y": 304.69,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8071",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-578",
+      "seq": 33,
+      "x": 122.56,
+      "y": 304.69,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8072",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncauvh-573",
+      "seq": 34,
+      "x": 0,
+      "y": 304.69,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8073",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncb663-7967",
+      "seq": 35,
+      "x": -122.56,
+      "y": 304.69,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8074",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    },
+    {
+      "id": "wp-mwncb69n-8039",
+      "seq": 36,
+      "x": -245.11,
+      "y": 304.69,
+      "z": 200,
+      "actions": [
+        {
+          "id": "act-mwncb70i-8075",
+          "kind": "photo",
+          "label": "Photo capture"
+        }
+      ],
+      "generatedByArea": "area-mwncauvg-539"
+    }
+  ],
+  "areas": [
+    {
+      "id": "area-mwncauvg-539",
+      "label": "Area 1",
+      "points": [
+        {
+          "x": 391.53,
+          "y": 0.0
+        },
+        {
+          "x": 388.18,
+          "y": 51.105
+        },
+        {
+          "x": 378.189,
+          "y": 101.335
+        },
+        {
+          "x": 361.726,
+          "y": 149.832
+        },
+        {
+          "x": 339.075,
+          "y": 195.765
+        },
+        {
+          "x": 310.621,
+          "y": 238.348
+        },
+        {
+          "x": 276.853,
+          "y": 276.853
+        },
+        {
+          "x": 238.348,
+          "y": 310.621
+        },
+        {
+          "x": 195.765,
+          "y": 339.075
+        },
+        {
+          "x": 149.832,
+          "y": 361.726
+        },
+        {
+          "x": 101.335,
+          "y": 378.189
+        },
+        {
+          "x": 51.105,
+          "y": 388.18
+        },
+        {
+          "x": 0,
+          "y": 391.53
+        },
+        {
+          "x": -51.105,
+          "y": 388.18
+        },
+        {
+          "x": -101.335,
+          "y": 378.189
+        },
+        {
+          "x": -149.832,
+          "y": 361.726
+        },
+        {
+          "x": -195.765,
+          "y": 339.075
+        },
+        {
+          "x": -238.348,
+          "y": 310.621
+        },
+        {
+          "x": -276.853,
+          "y": 276.853
+        },
+        {
+          "x": -310.621,
+          "y": 238.348
+        },
+        {
+          "x": -339.075,
+          "y": 195.765
+        },
+        {
+          "x": -361.726,
+          "y": 149.832
+        },
+        {
+          "x": -378.189,
+          "y": 101.335
+        },
+        {
+          "x": -388.18,
+          "y": 51.105
+        },
+        {
+          "x": -391.53,
+          "y": 0.0
+        },
+        {
+          "x": -388.18,
+          "y": -51.105
+        },
+        {
+          "x": -378.189,
+          "y": -101.335
+        },
+        {
+          "x": -361.726,
+          "y": -149.832
+        },
+        {
+          "x": -339.075,
+          "y": -195.765
+        },
+        {
+          "x": -310.621,
+          "y": -238.348
+        },
+        {
+          "x": -276.853,
+          "y": -276.853
+        },
+        {
+          "x": -238.348,
+          "y": -310.621
+        },
+        {
+          "x": -195.765,
+          "y": -339.075
+        },
+        {
+          "x": -149.832,
+          "y": -361.726
+        },
+        {
+          "x": -101.335,
+          "y": -378.189
+        },
+        {
+          "x": -51.105,
+          "y": -388.18
+        },
+        {
+          "x": 0,
+          "y": -391.53
+        },
+        {
+          "x": 51.105,
+          "y": -388.18
+        },
+        {
+          "x": 101.335,
+          "y": -378.189
+        },
+        {
+          "x": 149.832,
+          "y": -361.726
+        },
+        {
+          "x": 195.765,
+          "y": -339.075
+        },
+        {
+          "x": 238.348,
+          "y": -310.621
+        },
+        {
+          "x": 276.853,
+          "y": -276.853
+        },
+        {
+          "x": 310.621,
+          "y": -238.348
+        },
+        {
+          "x": 339.075,
+          "y": -195.765
+        },
+        {
+          "x": 361.726,
+          "y": -149.832
+        },
+        {
+          "x": 378.189,
+          "y": -101.335
+        },
+        {
+          "x": 388.18,
+          "y": -51.105
+        }
+      ],
+      "shape": "cylinder",
+      "center": {
+        "x": 0,
+        "y": 0.0
+      },
+      "radiusM": 391.5297434423086,
+      "reconnaissance": {
+        "enabled": true,
+        "altitudeM": 200,
+        "frontOverlapPct": 50,
+        "sideOverlapPct": 55,
+        "gimbalPitchDeg": -90,
+        "flightSpeedMS": 8,
+        "flightPattern": "single",
+        "terrainAwareness": false
+      }
+    }
+  ],
+  "avoids": [],
+  "origin": {
+    "lat": 36.3569628,
+    "lng": 25.360754200000002,
+    "attribution": {
+      "label": "\u00a9 OpenStreetMap contributors",
+      "href": "https://www.openstreetmap.org/copyright"
+    }
+  },
+  "sequenceOrder": [
+    {
+      "type": "area",
+      "id": "area-mwncauvg-539"
+    }
+  ],
+  "windEnvironment": {
+    "enabled": true,
+    "controlBy": "equivalent-speed",
+    "forceN": 0.5,
+    "speedMS": 6,
+    "azimuthDeg": 235,
+    "elevationDeg": 35
+  }
+}

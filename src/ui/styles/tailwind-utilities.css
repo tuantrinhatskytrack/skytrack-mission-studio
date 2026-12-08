@@ -1,0 +1,131 @@
+@layer theme, base, components, utilities;
+
+@source "../../../index.html";
+@import "tailwindcss/theme.css" layer(theme) theme(reference);
+@import "tailwindcss/utilities.css" layer(utilities) source("../../");
+
+@theme inline {
+  --font-heading:
+    "Host Grotesk Variable", "Host Grotesk", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-favorite: var(--favorite);
+  --radius-2xs: var(--radius);
+  --radius-xs: var(--radius);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --breakpoint-3xl: 120rem;
+}
+
+@theme {
+  --animate-ms-login-hover: ms-login-hover 4s ease-in-out infinite;
+  --animate-ms-route-fade-in: ms-route-fade-in 160ms ease-out both;
+  --animate-ms-route-fade-out: ms-route-fade-out 160ms ease-out both;
+  --animate-ms-update-title-slide-left: ms-update-title-slide-left 420ms
+    cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-ms-update-title-slide-left-loop: ms-update-title-slide-left-loop
+    3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+
+  @keyframes ms-login-hover {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+
+    50% {
+      translate: 0 -0.4375rem;
+    }
+  }
+
+  @keyframes ms-route-fade-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes ms-route-fade-out {
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ms-update-title-slide-left {
+    from {
+      opacity: 0;
+      transform: translate3d(1.25rem, 0, 0);
+    }
+
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes ms-update-title-slide-left-loop {
+    0%,
+    9% {
+      opacity: 0;
+      transform: translate3d(1.25rem, 0, 0);
+    }
+
+    18%,
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+}
+
+.cesium-credit-wrapper,
+.cesium-credit-expand-link {
+  display: none !important;
+}

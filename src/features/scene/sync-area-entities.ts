@@ -1,0 +1,341 @@
+import {
+  generateAreaScan,
+  generateAreaTraversal,
+  getAreaFlightAltitudeM,
+  zoneKindOf,
+} from "@/domain/mission-model";
+import {
+  enuToLngLat,
+  MAX_AREA_DISTANCE_LABELS_PER_AREA,
+  ROUTE_DISTANCE_LABEL_DETAIL_DISTANCE_M,
+} from "./mission-scene-helpers";
+import { resolveDroneCameraProfile } from "@/features/library/database/drone-camera-catalog";
+import type { AreaEntityContext } from "./committed-entity-context";
+import { missionGroundElevation, missionRenderedHeight } from "./mission-ground-elevation";
+import { readMissionDesignPreferences } from "@/shared/mission-design-preferences";
+import {
+  distanceToDisplay,
+  distanceUnit,
+  formatDistance,
+} from "@/shared/measurement-units";
+
+/** Add Area/zone boundaries, scan lanes, and selected vertical handles. */
+export function addAreaAndAvoidEntities({
+  viewer,
+  Cesium,
+  mission,
+  origin,
+  cssColor,
+  selection,
+  showAreaSurface,
+}: AreaEntityContext): void {
+  const preferences = readMissionDesignPreferences();
+  const renderedHeight = (point: { x: number; y: number; z: number }) =>
+    missionRenderedHeight(viewer, Cesium, mission, origin, point);
+  const areaLabelStyle = {
+    style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+    outlineColor: Cesium.Color.BLACK.withAlpha(0.9),
+    outlineWidth: 2,
+  };
+  const zoneEntity = (
+    kind: "area" | "avoid",
+    id: string,
+    label: string,
+    ring: { x: number; y: number }[],
+    extrudeM?: number,
+    baseM?: number,
+    zoneKind?: "exclusion" | "inclusion" | "noLanding",
+  ) => {
+    if (ring.length < 3) return;
+    const deg = ring.flatMap((p) => {
+      const g = enuToLngLat(p.x, p.y, origin);
+      return [g.lng, g.lat];
+    });
+    const hasVerticalVolume = kind === "avoid" && zoneKind !== "noLanding";
+    const colorToken = kind === "area" ? "--primary" : zoneKind === "inclusion" ? "--success" : zoneKind === "noLanding" ? "--warning" : "--destructive";
+    const selected = selection?.kind === kind && selection.id === id;
+    const height = Math.max(0, extrudeM ?? 0);
+    // Footprints render at their saved base altitude (legacy 0 keeps the
+    // previous 0.15 m mock-floor look). Avoid prisms extrude upward from
+    // the base; height 0 still renders a flat footprint.
+    const base = Math.max(0, baseM ?? 0);
+    // Sample terrain directly. Ground-clamped entities can blank the scene
+    // when a polygon is committed, so mission surfaces use per-position heights.
+    const followsGround = kind === "avoid" && zoneKind === "noLanding";
+    const followsTerrain = followsGround || kind === "area";
+    const groundElevation = (point: { x: number; y: number }) =>
+      missionGroundElevation(viewer, Cesium, mission, origin, point);
+    const terrainCenter = ring.reduce(
+      (center, point) => ({
+        x: center.x + point.x / ring.length,
+        y: center.y + point.y / ring.length,
+      }),
+      { x: 0, y: 0 },
+    );
+    const terrainBase = groundElevation(terrainCenter);
+    const volumeBase = terrainBase + base;
+    const surfaceOffset = followsGround ? 0.02 : base > 0 ? base : 0.15;
+    const terrainRingHeights = (offset: number, close = false) => {
+      const flat = ring.flatMap((point) => {
+        const geo = enuToLngLat(point.x, point.y, origin);
+        return [geo.lng, geo.lat, groundElevation(point) + offset];
+      });
+      if (close) {
+        const first = ring[0];
+        const firstGeo = enuToLngLat(first.x, first.y, origin);
+        flat.push(firstGeo.lng, firstGeo.lat, groundElevation(first) + offset);
+      }
+      return Cesium.Cartesian3.fromDegreesArrayHeights(flat);
+    };
+    const polygonHierarchy = followsTerrain
+      ? terrainRingHeights(surfaceOffset)
+      : Cesium.Cartesian3.fromDegreesArray(deg);
+    viewer.entities.add({
+      id: `ms-${kind}-${id}`,
+      name: label,
+      polygon: {
+        hierarchy: polygonHierarchy,
+        ...(followsTerrain
+          ? { perPositionHeight: true }
+          : { height: volumeBase }),
+        // Height 0 means zero height: render a flat footprint, never a
+        // positive-volume prism. Saved height stays clamped >= 0.
+        extrudedHeight: hasVerticalVolume && height > 0 ? volumeBase + height : undefined,
+        material: cssColor(colorToken, selected ? 0.4 : 0.18),
+        outline: false,
+      },
+    });
+    const ringHeights = (heightM: number) => {
+      const flat = ring.flatMap((p) => {
+        const g = enuToLngLat(p.x, p.y, origin);
+        return [g.lng, g.lat, heightM];
+      });
+      const first = ring[0];
+      const firstGeo = enuToLngLat(first.x, first.y, origin);
+      flat.push(firstGeo.lng, firstGeo.lat, heightM);
+      return Cesium.Cartesian3.fromDegreesArrayHeights(flat);
+    };
+    const outlineColor = cssColor(colorToken, 1);
+    viewer.entities.add({
+      id: `ms-${kind}-outline-${id}`,
+      polyline: {
+        positions: followsTerrain
+          ? terrainRingHeights(surfaceOffset, true)
+          : ringHeights(volumeBase),
+        width: selected ? 3 : 1.5,
+        material: outlineColor,
+        depthFailMaterial: new Cesium.PolylineDashMaterialProperty({
+          color: outlineColor,
+        }),
+        arcType: Cesium.ArcType.NONE,
+      },
+    });
+    if (hasVerticalVolume && height > 0) {
+      viewer.entities.add({
+        id: `ms-${kind}-top-outline-${id}`,
+        polyline: {
+          positions: ringHeights(volumeBase + height),
+          width: selected ? 3 : 1.5,
+          material: outlineColor,
+          depthFailMaterial: new Cesium.PolylineDashMaterialProperty({
+            color: outlineColor,
+          }),
+          arcType: Cesium.ArcType.NONE,
+        },
+      });
+    }
+  };
+  for (const area of mission.areas) {
+    // In 2D photogrammetry, keep the Area plane with its scan route. Rendering
+    // the boundary at the drawing/launch altitude while scan lanes and photo
+    // points sit at Recon altitude makes them appear detached in oblique view.
+    const areaRenderAltitude =
+      mission.worldType === "2D"
+        ? getAreaFlightAltitudeM(area, mission.takeoffAltM, "2D")
+        : (area.baseAltM ?? 0);
+    if (mission.worldType !== "2D" || showAreaSurface) {
+      zoneEntity(
+        "area",
+        area.id,
+        area.label,
+        area.points,
+        undefined,
+        areaRenderAltitude,
+      );
+    }
+  }
+  for (const avoid of mission.avoids)
+    zoneEntity(
+      "avoid",
+      avoid.id,
+      avoid.label,
+      avoid.points,
+      avoid.heightM ?? 15,
+      avoid.baseAltM ?? 0,
+      zoneKindOf(avoid),
+    );
+
+  // Area scan lanes: straight serpentine segments clipped inside the polygon.
+  // Photogrammetry lanes share reconnaissance altitude with generated points.
+  const cameraProfile = resolveDroneCameraProfile(mission.droneId, mission.vehicle);
+  for (const area of mission.areas) {
+    const stored = area.scanLines;
+    const lanes = stored && stored.length > 0 ? stored : generateAreaScan(area, cameraProfile);
+    const areaWaypoints = mission.waypoints
+      .filter((waypoint) => waypoint.generatedByArea === area.id)
+      .sort((a, b) => a.seq - b.seq);
+    const laneAlt =
+      areaWaypoints[0]?.z ??
+      getAreaFlightAltitudeM(
+        area,
+        mission.takeoffAltM,
+        mission.worldType ?? "3D",
+      );
+    const traversal = generateAreaTraversal(area, lanes);
+    if (preferences.showAreaScanLanes && traversal.length >= 2) {
+      const flat: number[] = [];
+      for (let pointIndex = 0; pointIndex < traversal.length; pointIndex += 1) {
+        const p = traversal[pointIndex];
+        const g = enuToLngLat(p.x, p.y, origin);
+        flat.push(
+          g.lng,
+          g.lat,
+          renderedHeight({
+            x: p.x,
+            y: p.y,
+            z: areaWaypoints[pointIndex]?.z ?? laneAlt,
+          }),
+        );
+      }
+      viewer.entities.add({
+        id: `ms-area-scan-${area.id}`,
+        polyline: {
+          positions: Cesium.Cartesian3.fromDegreesArrayHeights(flat),
+          width: 2,
+          material: cssColor("--primary", 0.7),
+          depthFailMaterial: new Cesium.PolylineDashMaterialProperty({
+            color: cssColor("--primary", 0.7),
+          }),
+          arcType: Cesium.ArcType.NONE,
+        },
+      });
+      // Area flight-path leg labels: one-decimal distances between
+      // consecutive traversal points (restores the generated-leg labels
+      // lost when route labels narrowed to authored-only). Traversal
+      // vertices only — never the polygon boundary ring.
+      // Sample dense scan traversals instead of placing a distance on every leg.
+      const distanceLabelStride = Math.max(
+        1,
+        Math.ceil((traversal.length - 1) / MAX_AREA_DISTANCE_LABELS_PER_AREA),
+      );
+      for (
+        let i = 1;
+        preferences.showRouteDistances && i < traversal.length;
+        i += 1
+      ) {
+        if ((i - 1) % distanceLabelStride !== 0 && i !== traversal.length - 1) {
+          continue;
+        }
+        const a = traversal[i - 1];
+        const b = traversal[i];
+        const lengthM = Math.hypot(b.x - a.x, b.y - a.y);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const g = enuToLngLat(mid.x, mid.y, origin);
+        const labelAlt =
+          ((areaWaypoints[i - 1]?.z ?? laneAlt) +
+            (areaWaypoints[i]?.z ?? laneAlt)) /
+          2;
+        viewer.entities.add({
+          id: `ms-area-len-${area.id}-${i}`,
+          position: Cesium.Cartesian3.fromDegrees(
+            g.lng,
+            g.lat,
+            renderedHeight({ ...mid, z: labelAlt }),
+          ),
+          label: {
+            ...areaLabelStyle,
+            text: formatDistance(lengthM, preferences.unitSystem),
+            font: "600 12px sans-serif",
+            fillColor: Cesium.Color.WHITE,
+            pixelOffset: new Cesium.Cartesian2(0, -20),
+            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
+              0,
+              ROUTE_DISTANCE_LABEL_DETAIL_DISTANCE_M,
+            ),
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          },
+        });
+      }
+    }
+  }
+
+  // Exclusion and Inclusion volumes expose a ground-center line + top handle.
+  // The handle floats at a visual minimum so a zero-height volume stays
+  // grabbable; the label always shows the saved height (>= 0). Line and
+  // handle rise with the saved base altitude; drag edits height only.
+  for (const avoid of mission.avoids) {
+    if (zoneKindOf(avoid) === "noLanding") continue;
+    if (avoid.points.length < 3) continue;
+    const center = avoid.points.reduce(
+      (acc, p) => ({
+        x: acc.x + p.x / avoid.points.length,
+        y: acc.y + p.y / avoid.points.length,
+      }),
+      { x: 0, y: 0 },
+    );
+    const g = enuToLngLat(center.x, center.y, origin);
+    const base = Math.max(0, avoid.baseAltM ?? 0);
+    const height = Math.max(0, avoid.heightM ?? (zoneKindOf(avoid) === "inclusion" ? 120 : 15));
+    const visualTop = Math.max(height, 2);
+    const selected = selection?.kind === "avoid" && selection.id === avoid.id;
+    const heightColor = zoneKindOf(avoid) === "inclusion" ? "--success" : "--destructive";
+    viewer.entities.add({
+      id: `ms-avoid-z-${avoid.id}`,
+      show: selected,
+      polyline: {
+        positions: Cesium.Cartesian3.fromDegreesArrayHeights([
+          g.lng,
+          g.lat,
+          renderedHeight({ x: center.x, y: center.y, z: base + 0.2 }),
+          g.lng,
+          g.lat,
+          renderedHeight({
+            x: center.x,
+            y: center.y,
+            z: base + Math.max(visualTop, 0.2),
+          }),
+        ]),
+        width: 2,
+        material: cssColor(heightColor, 0.9),
+        arcType: Cesium.ArcType.NONE,
+      },
+    });
+    viewer.entities.add({
+      id: `ms-avoid-height-${avoid.id}`,
+      show: selected,
+      position: Cesium.Cartesian3.fromDegrees(
+        g.lng,
+        g.lat,
+        renderedHeight({
+          x: center.x,
+          y: center.y,
+          z: base + Math.max(visualTop, 0.4),
+        }),
+      ),
+      point: {
+        pixelSize: 14,
+        color: cssColor(heightColor, 1),
+        outlineColor: Cesium.Color.WHITE,
+        outlineWidth: 2,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      },
+      label: {
+        text: `${distanceToDisplay(height, preferences.unitSystem).toFixed(1)} ${distanceUnit(preferences.unitSystem)}`,
+        font: "600 11px sans-serif",
+        fillColor: Cesium.Color.WHITE,
+        pixelOffset: new Cesium.Cartesian2(0, -20),
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      },
+    });
+  }
+}
