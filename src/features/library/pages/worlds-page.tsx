@@ -1,4 +1,4 @@
-import { FolderOpenIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Badge } from "skytrack-ui/badge";
 import { Button } from "skytrack-ui/button";
@@ -9,6 +9,7 @@ import {
   EmptyTitle,
 } from "skytrack-ui/empty";
 import { PageHeader } from "skytrack-ui/page-header";
+import { LibraryEmptyThumbnail } from "@/ui/components/library-empty-thumbnail";
 import { WorldPreviewDialog } from "@/features/library/cards/world-preview-dialog";
 import { WorldThumbnail } from "@/features/library/cards/world-thumbnail";
 import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
@@ -150,7 +151,9 @@ export function WorldsPage({
       </div>
       {worlds.length === 0 ? (
         <Empty>
-          <EmptyMedia icon={FolderOpenIcon} />
+          <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0">
+            <LibraryEmptyThumbnail kind="world" transparentBackground />
+          </EmptyMedia>
           <EmptyTitle
             data-testid="ms-lib-empty-title"
             role="heading"

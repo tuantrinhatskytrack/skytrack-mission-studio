@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FolderOpenIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { Button } from "skytrack-ui/button";
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from "skytrack-ui/empty";
 import { PageHeader } from "skytrack-ui/page-header";
@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "skytrack-ui/dialog";
 import { FieldControl, FieldLabel, FieldRoot } from "skytrack-ui/field";
+import { LibraryEmptyThumbnail } from "@/ui/components/library-empty-thumbnail";
 import type { WorkspaceAIModelRecord } from "@/features/library/database/workspace-resources-store";
 import { AIModelCardContent } from "@/ui/components/ai-model-card";
 import { canManageAIModel } from "../workspace/use-ai-model-access";
@@ -164,7 +165,9 @@ export function AIModelsPage({
         >
           {visibleModels.length === 0 ? (
             <Empty>
-              <EmptyMedia icon={FolderOpenIcon} />
+              <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0">
+                <LibraryEmptyThumbnail kind="ai-model" transparentBackground />
+              </EmptyMedia>
               <EmptyTitle
                 data-testid="ms-lib-empty-title"
                 role="heading"

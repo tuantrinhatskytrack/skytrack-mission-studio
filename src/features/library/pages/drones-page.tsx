@@ -1,6 +1,5 @@
 import {
   ArchiveIcon,
-  DroneIcon,
   MagnifyingGlassIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
@@ -34,6 +33,7 @@ import {
   type DroneGeometry,
   getDronePayloads,
 } from "@/domain/drone-geometry";
+import { LibraryEmptyThumbnail } from "@/ui/components/library-empty-thumbnail";
 import type { WorkspaceDroneProfile } from "@/features/library/database/drone-store";
 import skytrackLogo from "@/assets/skytrack-logo.svg";
 import jensenHuynhAvatar from "@/assets/jensen-huynh-avatar.png";
@@ -334,7 +334,7 @@ export function DronesPage({
           </div>
           {visibleDrones.length === 0 ? (
             <Empty>
-              <EmptyMedia icon={DroneIcon} />
+              <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0"><LibraryEmptyThumbnail kind="drone" transparentBackground /></EmptyMedia>
               <EmptyTitle
                 data-testid="ms-lib-empty-title"
                 role="heading"

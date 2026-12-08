@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
 import {
-  FolderOpenIcon,
   DotsThreeVerticalIcon,
   PlusIcon
 } from '@phosphor-icons/react'
@@ -22,6 +21,7 @@ import {
 } from 'skytrack-ui/menu'
 import { SkyTooltip } from '@/ui/components/sky-tooltip'
 import { LibraryPageLayout } from './cards/library-presentation.tsx'
+import { LibraryEmptyThumbnail } from "@/ui/components/library-empty-thumbnail";
 import type { LibMission, LibProject } from './database/store'
 
 export function ProjectsPage ({
@@ -157,7 +157,9 @@ export function ProjectDetailPage ({
     >
       {project.missions.length === 0 ? (
         <Empty>
-          <EmptyMedia icon={FolderOpenIcon} />
+          <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0">
+            <LibraryEmptyThumbnail kind="mission" transparentBackground />
+          </EmptyMedia>
           <EmptyTitle aria-label='Create mission' role='heading' aria-level={2}>
             No data yet
           </EmptyTitle>
