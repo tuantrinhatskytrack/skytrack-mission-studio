@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "skytrack-ui/button";
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from "skytrack-ui/empty";
 import { PageHeader } from "skytrack-ui/page-header";
@@ -15,7 +15,6 @@ import {
   DialogTitle,
 } from "skytrack-ui/dialog";
 import { FieldControl, FieldLabel, FieldRoot } from "skytrack-ui/field";
-import { LibraryEmptyThumbnail } from "@/ui/components/library-empty-thumbnail";
 import type { WorkspaceAIModelRecord } from "@/features/library/database/workspace-resources-store";
 import { AIModelCardContent } from "@/ui/components/ai-model-card";
 import { canManageAIModel } from "../workspace/use-ai-model-access";
@@ -23,6 +22,7 @@ import {
   LibraryCardFrame,
   LibraryPageLayout,
 } from "@/features/library/cards/library-presentation.tsx";
+import { LibraryEmptyThumbnail } from "@/features/library/cards/library-empty-thumbnail";
 import type { AIModelCategory } from "@/features/library/library-types";
 
 export function AIModelsPage({
@@ -95,7 +95,7 @@ export function AIModelsPage({
   const emptyState =
     category === "members"
       ? {
-          title: "No member models available",
+          title: "No shared models available",
           description:
             "Models uploaded by other Workspace members will appear here.",
         }
@@ -143,7 +143,7 @@ export function AIModelsPage({
                   data-testid="ms-ai-model-header-actions"
                 >
                   <Button size="default" variant="default" onClick={onImport}>
-                    <PlusIcon aria-hidden="true" /> Import model
+                    <UploadSimpleIcon aria-hidden="true" /> Import model
                   </Button>
                 </div>
               </div>
@@ -152,9 +152,9 @@ export function AIModelsPage({
             <TabsList aria-label="AI model categories" className="border-b-0">
               <TabsTab value="all">All ({allModels.length})</TabsTab>
               <TabsTab value="members">
-                Members ({workspaceModels.length})
+                Shared ({workspaceModels.length})
               </TabsTab>
-              <TabsTab value="me">Me ({uploadedModels.length})</TabsTab>
+              <TabsTab value="me">My models ({uploadedModels.length})</TabsTab>
             </TabsList>
           </PageHeader>
         }
@@ -166,7 +166,10 @@ export function AIModelsPage({
           {visibleModels.length === 0 ? (
             <Empty>
               <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0">
-                <LibraryEmptyThumbnail kind="ai-model" transparentBackground />
+                <LibraryEmptyThumbnail
+                  kind="ai-model"
+                  transparentBackground
+                />
               </EmptyMedia>
               <EmptyTitle
                 data-testid="ms-lib-empty-title"

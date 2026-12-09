@@ -1,6 +1,17 @@
 import restartToUpdateScenario from "./scenarios/restart-to-update/definition";
 import restartToUpdateMajorScenario from "./scenarios/restart-to-update-major/definition";
 import cloudSimAccessScenario from "./scenarios/cloud-sim-access/definition";
+import partnershipBrandingScenario from "./scenarios/partnership-branding/definition";
+import libraryEmptyStateScenario from "./scenarios/library-empty-state/definition";
+import worldReconstructNoEntitlement from "./scenarios/world-reconstruct-no-entitlement/definition";
+import worldReconstructSignedOut from "./scenarios/world-reconstruct-signed-out/definition";
+import worldReconstructVideoTooLong from "./scenarios/world-reconstruct-video-too-long/definition";
+import worldReconstructFailed from "./scenarios/world-reconstruct-failed/definition";
+import worldSyncWafBlocked from "./scenarios/world-sync-waf-blocked/definition";
+import worldSyncStorageFull from "./scenarios/world-sync-storage-full/definition";
+import worldSyncCommunityPlan from "./scenarios/world-sync-community-plan/definition";
+import worldSyncFailed from "./scenarios/world-sync-failed/definition";
+import worldEditBadSpawn from "./scenarios/world-edit-bad-spawn/definition";
 import type { DevScenarioDefinition } from "./types";
 
 function registerScenarios(
@@ -12,14 +23,48 @@ function registerScenarios(
     if (ids.has(scenario.id)) {
       throw new Error(`Duplicate Dev Tool scenario ID: ${scenario.id}`);
     }
+    if (scenario.scope.kind === "route" && !scenario.scope.routeId.trim()) {
+      throw new Error(
+        `Route Dev Tool scenario "${scenario.id}" must name a route ID.`,
+      );
+    }
     ids.add(scenario.id);
   }
 
   return Object.freeze([...scenarios]);
 }
 
-export const DEV_SCENARIOS = registerScenarios([
+export const GLOBAL_DEV_SCENARIOS = registerScenarios([
   restartToUpdateScenario,
   restartToUpdateMajorScenario,
   cloudSimAccessScenario,
+  partnershipBrandingScenario,
+  libraryEmptyStateScenario,
 ]);
+
+export const ROUTE_DEV_SCENARIOS = registerScenarios([
+  worldReconstructNoEntitlement,
+  worldReconstructSignedOut,
+  worldReconstructVideoTooLong,
+  worldReconstructFailed,
+  worldSyncWafBlocked,
+  worldSyncStorageFull,
+  worldSyncCommunityPlan,
+  worldSyncFailed,
+  worldEditBadSpawn,
+]);
+
+export const DEV_SCENARIOS = registerScenarios([
+  ...GLOBAL_DEV_SCENARIOS,
+  ...ROUTE_DEV_SCENARIOS,
+]);
+
+export function getRouteDevScenarios(
+  routeId: string | null,
+): readonly DevScenarioDefinition[] {
+  if (!routeId) return [];
+  return ROUTE_DEV_SCENARIOS.filter(
+    (scenario) =>
+      scenario.scope.kind === "route" && scenario.scope.routeId === routeId,
+  );
+}

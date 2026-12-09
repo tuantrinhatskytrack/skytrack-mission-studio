@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import {
+  FolderOpenIcon,
   DotsThreeVerticalIcon,
   PlusIcon
 } from '@phosphor-icons/react'
@@ -21,7 +22,7 @@ import {
 } from 'skytrack-ui/menu'
 import { SkyTooltip } from '@/ui/components/sky-tooltip'
 import { LibraryPageLayout } from './cards/library-presentation.tsx'
-import { LibraryEmptyThumbnail } from "@/ui/components/library-empty-thumbnail";
+import { LibraryEmptyThumbnail } from './cards/library-empty-thumbnail.tsx'
 import type { LibMission, LibProject } from './database/store'
 
 export function ProjectsPage ({
@@ -67,14 +68,31 @@ export function ProjectsPage ({
         />
       }
     >
-      <div
-        className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5'
-        aria-label={`${workspaceName} Projects`}
-      >
-        {projects.map(project => (
-          <Fragment key={project.id}>{renderProjectCard(project)}</Fragment>
-        ))}
-      </div>
+      {projects.length === 0 ? (
+        <Empty className='min-h-[60vh]' aria-label={`${workspaceName} Projects`}>
+          <EmptyMedia className='w-full max-w-[400px] bg-transparent p-0'>
+            <LibraryEmptyThumbnail
+              kind='folder'
+              transparentBackground
+            />
+          </EmptyMedia>
+          <EmptyTitle role='heading' aria-level={2}>
+            No projects yet
+          </EmptyTitle>
+          <EmptyDescription>
+            Create a project to manage your missions.
+          </EmptyDescription>
+        </Empty>
+      ) : (
+        <div
+          className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5'
+          aria-label={`${workspaceName} Projects`}
+        >
+          {projects.map(project => (
+            <Fragment key={project.id}>{renderProjectCard(project)}</Fragment>
+          ))}
+        </div>
+      )}
     </LibraryPageLayout>
   )
 }
@@ -157,9 +175,7 @@ export function ProjectDetailPage ({
     >
       {project.missions.length === 0 ? (
         <Empty>
-          <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0">
-            <LibraryEmptyThumbnail kind="mission" transparentBackground />
-          </EmptyMedia>
+          <EmptyMedia icon={FolderOpenIcon} />
           <EmptyTitle aria-label='Create mission' role='heading' aria-level={2}>
             No data yet
           </EmptyTitle>

@@ -33,7 +33,6 @@ import {
   type DroneGeometry,
   getDronePayloads,
 } from "@/domain/drone-geometry";
-import { LibraryEmptyThumbnail } from "@/ui/components/library-empty-thumbnail";
 import type { WorkspaceDroneProfile } from "@/features/library/database/drone-store";
 import skytrackLogo from "@/assets/skytrack-logo.svg";
 import jensenHuynhAvatar from "@/assets/jensen-huynh-avatar.png";
@@ -51,6 +50,7 @@ import {
   LibraryCardFrame,
   LibraryPageLayout,
 } from "@/features/library/cards/library-presentation.tsx";
+import { LibraryEmptyThumbnail } from "@/features/library/cards/library-empty-thumbnail";
 
 type DroneListCategory = "all" | "members" | "me";
 type DroneSourceFilter = "all" | "skytrack" | "members" | "me";
@@ -58,8 +58,8 @@ type DroneSourceFilter = "all" | "skytrack" | "members" | "me";
 const SOURCE_ITEMS: { value: DroneSourceFilter; label: string }[] = [
   { value: "all", label: "All sources" },
   { value: "skytrack", label: "SkyTrack" },
-  { value: "members", label: "Members" },
-  { value: "me", label: "Me" },
+  { value: "members", label: "Shared" },
+  { value: "me", label: "My drones" },
 ];
 
 function DroneCardOwner({ name }: { name: string }) {
@@ -279,8 +279,8 @@ export function DronesPage({
           >
             <TabsList aria-label="Drone ownership" className="border-b-0">
               <TabsTab value="all">All ({drones.length})</TabsTab>
-              <TabsTab value="members">Members ({memberDroneCount})</TabsTab>
-              <TabsTab value="me">Me ({myDroneCount})</TabsTab>
+              <TabsTab value="members">Shared ({memberDroneCount})</TabsTab>
+              <TabsTab value="me">My drones ({myDroneCount})</TabsTab>
             </TabsList>
           </PageHeader>
         }
@@ -334,7 +334,9 @@ export function DronesPage({
           </div>
           {visibleDrones.length === 0 ? (
             <Empty>
-              <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0"><LibraryEmptyThumbnail kind="drone" transparentBackground /></EmptyMedia>
+              <EmptyMedia className="w-full max-w-[600px] bg-transparent p-0">
+                <LibraryEmptyThumbnail kind="drone" transparentBackground />
+              </EmptyMedia>
               <EmptyTitle
                 data-testid="ms-lib-empty-title"
                 role="heading"

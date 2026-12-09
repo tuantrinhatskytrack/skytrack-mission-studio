@@ -7,7 +7,7 @@ import { PageHeader } from "skytrack-ui/page-header";
 import {
   LibraryPageLayout,
 } from "@/features/library/cards/library-presentation.tsx";
-import { LibraryEmptyThumbnail } from "@/ui/components/library-empty-thumbnail";
+import { LibraryEmptyThumbnail } from "@/features/library/cards/library-empty-thumbnail";
 import { getTemplateThumbnail } from "@/features/library/cards/template-thumbnails.ts";
 import type { LibTemplate } from "@/features/library/database/store";
 
@@ -167,7 +167,7 @@ export default function TemplatesPage({
       {templates.length === 0 ? (
         <Empty>
           <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0">
-            <LibraryEmptyThumbnail kind="mission" transparentBackground />
+            <LibraryEmptyThumbnail kind="folder" transparentBackground />
           </EmptyMedia>
           <EmptyTitle
             data-testid="ms-lib-empty-title"

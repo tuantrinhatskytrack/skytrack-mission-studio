@@ -55,15 +55,16 @@
    mock) and sidebar brand (full SkyTrack logo).
    Share-role and copy-link feedback uses the Library toast manager and live region. */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { SidebarProvider } from "skytrack-ui/sidebar";
 
 import { seedTemplates, type LibTemplate } from "./database/store";
-import { newWorkspaceWorld } from "./database/workspace-resources-store";
 import {
   getSharedProject,
   getWorkspace,
+  getWorkspaceBySlug,
   readActiveWorkspaceId,
+  saveActiveWorkspaceId,
   SHARED_PROJECTS,
 } from "./workspace/workspace-data.ts";
 import LibraryDialogsHost from "./dialogs/library-dialogs-host.tsx";
@@ -85,6 +86,7 @@ import {
 } from "./workspace/use-library-navigation-actions.ts";
 import { useLibraryAccountSettings } from "./account/use-library-account-settings.ts";
 import { useLibraryCardRenderers } from "./cards/library-card-renderers.tsx";
+import { SHARED_WORKSPACE_WORLDS } from "./database/world-management-store";
 import {
   DEV_SCENARIO_IDS,
   useDevScenarioEnabled,
@@ -98,7 +100,7 @@ import type {
   LibraryEntry,
   LibrarySection,
 } from "./library-types";
-import type { DroneProfileEditorRoute } from "./router";
+import type { DroneProfileEditorRoute, WorldRouteView } from "./router";
 
 export type { LibraryEntry, LibrarySection } from "./library-types";
 
@@ -111,15 +113,16 @@ function nextId(prefix: string): string {
   localId += 1;
   return `${prefix}-local-${Date.now().toString(36)}-${localId}`;
 }
-
 export default function StudioLibrary({
   announce,
   section,
+  workspaceSlug,
   projectId,
   templateId,
   sharedMissionId,
   sharedProjectId,
   droneEditorRoute,
+  worldView,
   onNavigate,
   onOpenTemplate,
   onOpenSharedAccounts,
@@ -130,11 +133,13 @@ export default function StudioLibrary({
 }: {
   announce: string;
   section: LibrarySection;
+  workspaceSlug?: string;
   projectId: string | null;
   templateId: string | null;
   sharedMissionId: string | null;
   sharedProjectId: string | null;
   droneEditorRoute: DroneProfileEditorRoute | null;
+  worldView?: WorldRouteView | null;
   onNavigate: LibraryNavigate;
   onOpenTemplate: (templateId: string | null) => void;
   onOpenSharedAccounts: (missionId: string | null) => void;
@@ -161,11 +166,22 @@ export default function StudioLibrary({
     updateMissionDesignPreferences,
   } = useLibraryAccountSettings(onAnnounce);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState(
-    readActiveWorkspaceId,
+    () => getWorkspaceBySlug(workspaceSlug)?.id ?? readActiveWorkspaceId(),
   );
-  const activeWorkspace = getWorkspace(activeWorkspaceId);
+  useEffect(() => {
+    const workspace = getWorkspaceBySlug(workspaceSlug);
+    if (!workspace || workspace.id === activeWorkspaceId) return;
+    setActiveWorkspaceId(workspace.id);
+    saveActiveWorkspaceId(workspace.id);
+  }, [activeWorkspaceId, workspaceSlug]);
+  const activeWorkspace = getWorkspace(
+    getWorkspaceBySlug(workspaceSlug)?.id ?? activeWorkspaceId,
+  );
   const cloudSIMAccessNotGranted = useDevScenarioEnabled(
     DEV_SCENARIO_IDS.cloudSimAccessNotGranted,
+  );
+  const libraryEmptyStateEnabled = useDevScenarioEnabled(
+    DEV_SCENARIO_IDS.libraryEmptyState,
   );
   const canUseCloudSIM =
     activeWorkspace.role === "Admin" && !cloudSIMAccessNotGranted;
@@ -176,7 +192,9 @@ export default function StudioLibrary({
     projects,
     workspaceProjects,
     homeMissions,
+    recentMissions,
     starredMissions,
+    starredProjects,
     missionDlg,
     setMissionDlg,
     projectDlg,
@@ -200,6 +218,7 @@ export default function StudioLibrary({
     openProject,
     openMission,
     toggleStar,
+    toggleProjectStar,
     submitMissionDlg,
     submitProjectDlg,
     confirmDeleteMission,
@@ -213,6 +232,7 @@ export default function StudioLibrary({
     onNavigate,
     onOpenMission,
     onAnnounce,
+    setActiveWorkspaceId,
   });
   const { query, setQuery, debouncedQuery, filteredTemplates } =
     useTemplateSearch(TEMPLATES);
@@ -364,6 +384,7 @@ export default function StudioLibrary({
     openMission,
     openProject,
     toggleStar,
+    toggleProjectStar,
     setMissionDlg,
     setProjectDlg,
     setShareDlg,
@@ -371,6 +392,7 @@ export default function StudioLibrary({
     setDeleteProject,
     setCloneTarget,
     onOpenSharedProject,
+    onSwitchWorkspace: switchWorkspace,
   });
   return (
     <div
@@ -378,28 +400,54 @@ export default function StudioLibrary({
       data-testid="ms-lib"
     >
       <LibraryAnnounceRegion announce={announce} />
-      <SidebarProvider className="min-h-0 w-full flex-[1_1_auto] flex flex-col overflow-hidden">
+      <SidebarProvider
+        className="min-h-0 w-full flex-[1_1_auto] flex flex-col overflow-hidden"
+        style={{ "--sidebar-width": "18rem" } as CSSProperties}
+      >
         <LibraryTopbar
           runEnvironment={runEnvironment}
           canUseCloudSIM={canUseCloudSIM}
           onEnvironmentChange={setRunEnvironment}
           onAnnounce={onAnnounce}
           onNavigate={goto}
-          projectName={activeProject?.name ?? null}
-          templateName={activeTemplate?.title ?? null}
-          sharedProjectName={activeSharedProject?.name ?? null}
-          droneEditorName={droneEditorBreadcrumbName(droneEditor)}
+          projectName={
+            libraryEmptyStateEnabled ? null : (activeProject?.name ?? null)
+          }
+          templateName={
+            libraryEmptyStateEnabled ? null : (activeTemplate?.title ?? null)
+          }
+          sharedProjectName={
+            libraryEmptyStateEnabled
+              ? null
+              : (activeSharedProject?.name ?? null)
+          }
+          droneEditorName={
+            libraryEmptyStateEnabled
+              ? null
+              : droneEditorBreadcrumbName(droneEditor)
+          }
+          worldView={libraryEmptyStateEnabled ? null : worldView}
+          worldName={
+            !libraryEmptyStateEnabled && worldView
+              ? ([...workspaceWorlds, ...SHARED_WORKSPACE_WORLDS].find(
+                  (world) => world.id === worldView.worldId,
+                )?.name ?? null)
+              : null
+          }
           onOpenTemplates={() => onOpenTemplate(null)}
         />
 
         <div
-          className="min-h-0 flex-[1_1_auto] flex overflow-hidden"
+          className="min-h-0 flex-[1_1_auto] flex overflow-hidden bg-(--canvas)"
           data-testid="ms-lib-body"
         >
           <LibrarySidebar
-            hidden={Boolean(droneEditor)}
+            hidden={Boolean(droneEditor) && !libraryEmptyStateEnabled}
             section={section}
-            hasStarredMissions={starredMissions.length > 0}
+            hasStarredItems={
+              !libraryEmptyStateEnabled &&
+              starredMissions.length + starredProjects.length > 0
+            }
             isSharedAccountsDetail={sharedView !== null}
             activeWorkspace={activeWorkspace}
             accountProfile={accountProfile}
@@ -413,31 +461,43 @@ export default function StudioLibrary({
 
           <LibraryMainContent
             section={section}
-            sharedView={sharedView}
-            activeSharedProject={activeSharedProject}
-            activeProject={activeProject}
+            worldView={libraryEmptyStateEnabled ? null : worldView}
+            sharedView={libraryEmptyStateEnabled ? null : sharedView}
+            activeSharedProject={
+              libraryEmptyStateEnabled ? null : activeSharedProject
+            }
+            activeProject={libraryEmptyStateEnabled ? null : activeProject}
             workspaceName={activeWorkspace.name}
+            workspaceId={activeWorkspace.id}
             canEditSharedModels={activeWorkspace.role === "Admin"}
             currentUserName={accountProfile.name}
-            workspaceProjects={workspaceProjects}
-            workspaceWorlds={workspaceWorlds}
-            workspaceDrones={workspaceDrones}
+            workspaceProjects={
+              libraryEmptyStateEnabled ? [] : workspaceProjects
+            }
+            workspaceWorlds={libraryEmptyStateEnabled ? [] : workspaceWorlds}
+            workspaceDrones={libraryEmptyStateEnabled ? [] : workspaceDrones}
             droneProfileEditor={{
-              editor: droneEditor,
+              editor: libraryEmptyStateEnabled ? null : droneEditor,
               onCancel: closeDroneEditor,
               onSave: saveDroneProfile,
             }}
-            skytrackAIModels={skytrackAIModels}
-            workspaceAIModels={workspaceAIModels}
-            uploadedAIModels={uploadedAIModels}
-            sharedProjects={SHARED_PROJECTS}
+            skytrackAIModels={libraryEmptyStateEnabled ? [] : skytrackAIModels}
+            workspaceAIModels={
+              libraryEmptyStateEnabled ? [] : workspaceAIModels
+            }
+            uploadedAIModels={libraryEmptyStateEnabled ? [] : uploadedAIModels}
+            sharedProjects={libraryEmptyStateEnabled ? [] : SHARED_PROJECTS}
             category={aiModelCategory}
             onCategoryChange={setAIModelCategory}
-            homeMissions={homeMissions}
-            starredMissions={starredMissions}
-            templates={TEMPLATES}
-            activeTemplate={activeTemplate}
-            filteredTemplates={filteredTemplates}
+            homeMissions={libraryEmptyStateEnabled ? [] : homeMissions}
+            recentMissions={libraryEmptyStateEnabled ? [] : recentMissions}
+            starredMissions={libraryEmptyStateEnabled ? [] : starredMissions}
+            starredProjects={libraryEmptyStateEnabled ? [] : starredProjects}
+            templates={libraryEmptyStateEnabled ? [] : TEMPLATES}
+            activeTemplate={libraryEmptyStateEnabled ? null : activeTemplate}
+            filteredTemplates={
+              libraryEmptyStateEnabled ? [] : filteredTemplates
+            }
             query={query}
             debouncedQuery={debouncedQuery}
             onQueryChange={setQuery}
@@ -445,7 +505,14 @@ export default function StudioLibrary({
               missionCard(pid, name, mission, key)
             }
             renderRecent={(entry, testId) =>
-              recentCard(entry.projectId, entry.project, entry.mission, testId)
+              recentCard(
+                entry.projectId,
+                entry.project,
+                entry.mission,
+                testId,
+                entry.workspaceName,
+                entry.workspaceId,
+              )
             }
             renderProjectCard={projectCard}
             renderTemplate={templateCard}
@@ -470,16 +537,9 @@ export default function StudioLibrary({
             }
             onOpenSharedAccounts={onOpenSharedAccounts}
             onUseTemplate={useTemplate}
-            onCreateWorld={() =>
-              setWorldEditor({
-                mode: "create",
-                profile: newWorkspaceWorld(nextId("world"), activeWorkspace.id),
-              })
-            }
-            onEditWorld={(world) =>
-              setWorldEditor({ mode: "edit", profile: world })
-            }
             onDeleteWorld={setDeleteWorldId}
+            onPersistWorld={persistWorldProfile}
+            onAnnounce={onAnnounce}
             onCreateDrone={() => onNavigate("drones", null, { mode: "create" })}
             onEditDrone={(drone) =>
               onNavigate("drones", null, { mode: "edit", droneId: drone.id })

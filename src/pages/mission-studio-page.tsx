@@ -27,6 +27,7 @@ import NotFoundPage from "@/pages/not-found-page";
 import StudioShell from "@/ui/layout/page-layout";
 import DevScenarioTool from "@/features/dev-tools/dev-scenario-tool";
 import { DEV_SCENARIO_TOOL_ENABLED } from "@/shared/dev-scenario-state";
+import { useMissionStudioDevScenarioRoute } from "./use-mission-studio-dev-scenario-route";
 import { ImportAIModelDialog } from "@/features/library/dialogs/import-ai-model-dialog.tsx";
 import { AccountMenuDialogs } from "@/features/library/dialogs/account-menu-dialogs.tsx";
 import { useLibraryAccountSettings } from "@/features/library/account/use-library-account-settings.ts";
@@ -162,6 +163,7 @@ export default function MissionStudio({ onLogout }: { onLogout: () => void }) {
     selectableMissionWorlds,
     missionWorldOptions,
   } = routing;
+  useMissionStudioDevScenarioRoute(route);
 
   const basemapDirty = useStudioBasemapState({
     active: section !== "library",
@@ -222,7 +224,10 @@ export default function MissionStudio({ onLogout }: { onLogout: () => void }) {
 
   const backToLibrary = useCallback(() => {
     closeAddressSearch();
-    navigateRoute({ kind: "library", section: "home" });
+    navigateRoute({
+      kind: "library",
+      section: "home",
+    });
     setAnnounce("Library home.");
   }, [closeAddressSearch, navigateRoute]);
   const openCrumbProject = useCallback(() => {
@@ -230,6 +235,9 @@ export default function MissionStudio({ onLogout }: { onLogout: () => void }) {
     navigateRoute({
       kind: "library",
       section: "projects",
+      ...(libraryEntry
+        ? { workspaceSlug: getWorkspace(libraryEntry.workspaceId).slug }
+        : {}),
       ...(libraryEntry?.projectId ? { projectId: libraryEntry.projectId } : {}),
     });
     setAnnounce(
@@ -396,7 +404,7 @@ export default function MissionStudio({ onLogout }: { onLogout: () => void }) {
     resetToSeed,
   });
 
-  const devScenarioTool = DEV_SCENARIO_TOOL_ENABLED ? <DevScenarioTool /> : null;
+  const devScenarioTool = DEV_SCENARIO_TOOL_ENABLED && <DevScenarioTool />;
   const saveDirty = dirty || basemapDirty;
 
   if (route.kind === "not-found") {

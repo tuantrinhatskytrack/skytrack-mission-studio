@@ -1,9 +1,10 @@
 ---
 date: 2026-12-09
-title: A clearer Library when it is empty
+title: A clearer Library starting point
 category: Library
-summary: New illustrations help distinguish empty states across missions, drones, AI models, templates, and Worlds.
+summary: Library navigation, workspace switching, and empty states have been refreshed to make the main destinations easier to scan.
 ---
 
-- See distinct illustrations for AI models, drones, missions, starred missions, templates, and Worlds when those lists are empty.
-- Keep existing page guidance and actions while exploring an empty Library section.
+- Updated Library navigation and page layouts, including the workspace switcher and learning area.
+- Added refreshed empty-state artwork and clearer folder presentation across Library cards.
+- Improved the Library's visual consistency across projects, Worlds, drones, AI models, and starred items.
