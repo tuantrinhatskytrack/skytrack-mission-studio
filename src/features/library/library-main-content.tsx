@@ -84,8 +84,9 @@ interface LibraryMainContentProps {
       workspaceName: string;
     }
   >;
-  starredMissions: MissionEntry[];
-  starredProjects: LibProject[];
+  starredMissions: Array<
+    MissionEntry & { workspaceId: string; workspaceName: string }
+  >;
   templates: LibTemplate[];
   activeTemplate: LibTemplate | null;
   filteredTemplates: LibTemplate[];
@@ -155,7 +156,6 @@ export default function LibraryMainContent({
   homeMissions,
   recentMissions,
   starredMissions,
-  starredProjects,
   templates,
   activeTemplate,
   filteredTemplates,
@@ -279,9 +279,7 @@ export default function LibraryMainContent({
         />
       ) : section === "starred" ? (
         <StarredPage
-          projects={starredProjects}
           missions={starredMissions}
-          renderProject={renderProjectCard}
           renderMission={renderRecent}
         />
       ) : section === "shared" ? (
