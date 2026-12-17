@@ -23,16 +23,13 @@ import {
   SidebarMenuItem,
 } from "skytrack-ui/sidebar";
 import { Separator } from "skytrack-ui/separator";
-import { LibraryAccountFooter } from "./account/library-account-footer.tsx";
-import { LibraryWorkspaceSwitcher } from "./workspace/library-workspace-switcher.tsx";
-import type { AccountProfile } from "./account/account-menu-state.ts";
+import { LibraryAccountFooter } from "@/features/library/account/library-account-footer.tsx";
+import { LibraryWorkspaceSwitcher } from "@/features/library/workspace/library-workspace-switcher.tsx";
+import type { AccountProfile } from "@/features/library/account/account-menu-state.ts";
 import type { AccountMenuPanel } from "@/ui/components/account-menu";
-import type { WorkspaceDefinition } from "./workspace/workspace-data.ts";
+import type { WorkspaceDefinition } from "@/features/library/workspace/workspace-data.ts";
 import type { LibrarySection } from "./library-types";
-import {
-  DEV_SCENARIO_IDS,
-  useDevScenarioEnabled,
-} from "@/shared/dev-scenario-state";
+import { DEV_SCENARIO_IDS, useDevScenarioEnabled } from "@/shared/dev-scenario-state";
 
 type NavItem = { id: LibrarySection; label: string; icon: typeof HouseIcon };
 const NAV_MAIN: NavItem[] = [
@@ -69,9 +66,7 @@ export default function LibrarySidebar({
   onOpenAccountPanel: (panel: AccountMenuPanel) => void;
   onUpdateThemePreference: (preference: "light" | "dark" | "system") => void;
 }) {
-  const libraryEmptyStateEnabled = useDevScenarioEnabled(
-    DEV_SCENARIO_IDS.libraryEmptyState,
-  );
+  const libraryEmptyStateEnabled = useDevScenarioEnabled(DEV_SCENARIO_IDS.libraryEmptyState);
   if (hidden) return null;
 
   const renderNavItem = (item: NavItem) => {
@@ -80,6 +75,7 @@ export default function LibrarySidebar({
     return (
       <SidebarMenuItem key={item.id}>
         <SidebarMenuButton
+          size="default"
           isActive={active}
           tooltip={item.label}
           data-testid={`ms-lib-nav-${item.id}`}
@@ -92,16 +88,12 @@ export default function LibrarySidebar({
     );
   };
 
-  const renderSectionItem = (
-    id: LibrarySection,
-    label: string,
-    Icon: typeof HouseIcon,
-    testId: string,
-  ) => {
+  const renderSectionItem = (id: LibrarySection, label: string, Icon: typeof HouseIcon, testId: string) => {
     const active = section === id;
     return (
       <SidebarMenuItem key={id}>
         <SidebarMenuButton
+          size="default"
           isActive={active}
           tooltip={label}
           data-testid={testId}
@@ -115,12 +107,7 @@ export default function LibrarySidebar({
   };
 
   return (
-    <Sidebar
-      collapsible="none"
-      aria-label="Workspace navigation"
-      data-testid="ms-lib-sidebar"
-      className="bg-card"
-    >
+    <Sidebar collapsible="none" aria-label="Workspace navigation" data-testid="ms-lib-sidebar" className="bg-card">
       <SidebarContent>
         <SidebarGroup aria-label="Main">
           <SidebarMenu>{NAV_MAIN.map(renderNavItem)}</SidebarMenu>
@@ -130,6 +117,7 @@ export default function LibrarySidebar({
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
+                size="default"
                 nativeButton={false}
                 render={
                   <a
@@ -150,59 +138,33 @@ export default function LibrarySidebar({
                 tooltip="Learning"
                 data-testid="ms-lib-nav-learn"
               >
-                <BookOpenIcon
-                  aria-hidden="true"
-                  weight={section === "learn" ? "fill" : "regular"}
-                />
+                <BookOpenIcon aria-hidden="true" weight={section === "learn" ? "fill" : "regular"} />
                 <span>Learning</span>
                 {!libraryEmptyStateEnabled ? (
-                  <ArrowSquareOutIcon
-                    aria-hidden="true"
-                    className="ml-auto"
-                    data-testid="ms-lib-external"
-                  />
+                  <ArrowSquareOutIcon aria-hidden="true" className="ml-auto" data-testid="ms-lib-external" />
                 ) : null}
               </SidebarMenuButton>
             </SidebarMenuItem>
-            {renderSectionItem(
-              "templates",
-              "Mission templates",
-              SquaresFourIcon,
-              "ms-lib-nav-templates",
-            )}
-            {renderSectionItem(
-              "logs",
-              "Log analysis",
-              NotepadIcon,
-              "ms-lib-nav-logs",
-            )}
+            {renderSectionItem("templates", "Mission templates", SquaresFourIcon, "ms-lib-nav-templates")}
+            {renderSectionItem("logs", "Log analysis", NotepadIcon, "ms-lib-nav-logs")}
           </SidebarMenu>
         </SidebarGroup>
         <Separator />
         <SidebarGroup>
-          <SidebarGroupLabel data-testid="ms-lib-navhead">
-            Starred
-          </SidebarGroupLabel>
+          <SidebarGroupLabel data-testid="ms-lib-navhead">Starred</SidebarGroupLabel>
           <SidebarMenu>
             {hasStarredItems ? (
-              renderSectionItem(
-                "starred",
-                "Starred",
-                StarIcon,
-                "ms-lib-nav-starred",
-              )
+              renderSectionItem("starred", "Starred", StarIcon, "ms-lib-nav-starred")
             ) : (
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  size="default"
                   isActive={section === "starred"}
                   tooltip="No starred items"
                   data-testid="ms-lib-nav-empty"
                   onClick={() => onNavigateSection("starred")}
                 >
-                  <FoldersIcon
-                    aria-hidden="true"
-                    weight={section === "starred" ? "fill" : "regular"}
-                  />
+                  <FoldersIcon aria-hidden="true" weight={section === "starred" ? "fill" : "regular"} />
                   <span>No starred items</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -216,37 +178,14 @@ export default function LibrarySidebar({
             onSwitchWorkspace={onSwitchWorkspace}
             onAnnounce={onAnnounce}
           >
-            {renderSectionItem(
-              "projects",
-              "Projects",
-              FoldersIcon,
-              "ms-lib-nav-projects",
-            )}
-            {renderSectionItem(
-              "worlds",
-              "Worlds",
-              GlobeHemisphereWestIcon,
-              "ms-lib-nav-worlds",
-            )}
-            {renderSectionItem(
-              "drones",
-              "Drones",
-              DroneIcon,
-              "ms-lib-nav-drones",
-            )}
-            {renderSectionItem(
-              "aimodels",
-              "AI models",
-              PackageIcon,
-              "ms-lib-nav-aimodels",
-            )}
+            {renderSectionItem("projects", "Projects", FoldersIcon, "ms-lib-nav-projects")}
+            {renderSectionItem("worlds", "Worlds", GlobeHemisphereWestIcon, "ms-lib-nav-worlds")}
+            {renderSectionItem("drones", "Drones", DroneIcon, "ms-lib-nav-drones")}
+            {renderSectionItem("aimodels", "AI models", PackageIcon, "ms-lib-nav-aimodels")}
           </LibraryWorkspaceSwitcher>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter
-        className="border-t border-border"
-        data-testid="ms-lib-side-foot"
-      >
+      <SidebarFooter className="border-t border-border" data-testid="ms-lib-side-foot">
         <LibraryAccountFooter
           accountProfile={accountProfile}
           themePreference={themePreference}

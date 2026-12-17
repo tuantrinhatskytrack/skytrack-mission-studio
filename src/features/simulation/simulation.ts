@@ -29,10 +29,7 @@ export interface SimApi {
   restart: () => void;
 }
 
-export function useSimulation(
-  plan: SimPlan | null,
-  settings: SimSettings,
-): SimApi {
+export function useSimulation(plan: SimPlan | null, settings: SimSettings): SimApi {
   const [status, setStatus] = useState<SimStatus>("idle");
   const [uiT, setUiT] = useState(0);
   const [log, setLog] = useState<SimLogLine[]>([]);
@@ -102,11 +99,9 @@ export function useSimulation(
       }
       const runT = nextT - nextRun * runLen;
       const fresh: SimEventItem[] = [];
-      while (
-        firedIdxRef.current < p.events.length &&
-        p.events[firedIdxRef.current].t <= runT
-      ) {
+      while (firedIdxRef.current < p.events.length) {
         const ev = p.events[firedIdxRef.current];
+        if (!ev || ev.t > runT) break;
         firedIdxRef.current += 1;
         fresh.push(ev);
         appendLog({ t: nextT, kind: ev.kind, text: ev.label });
@@ -157,11 +152,7 @@ export function useSimulation(
       setRunIndex(0);
       setUiT(0);
       const runs = clampRunTimes(settingsRef.current.runTimes);
-      setLog(
-        label
-          ? [{ t: 0, kind: "system", text: label.replace("{n}", String(runs)) }]
-          : [],
-      );
+      setLog(label ? [{ t: 0, kind: "system", text: label.replace("{n}", String(runs)) }] : []);
     },
     [stopLoop],
   );
@@ -203,8 +194,7 @@ export function useSimulation(
   }, [appendLog, beginLoop]);
 
   const abort = useCallback(() => {
-    if (statusRef.current !== "running" && statusRef.current !== "paused")
-      return;
+    if (statusRef.current !== "running" && statusRef.current !== "paused") return;
     aliveRef.current = false;
     stopLoop();
     setStatus("aborted");

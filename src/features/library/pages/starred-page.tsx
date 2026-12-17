@@ -1,17 +1,12 @@
 import { useMemo, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { Badge } from "skytrack-ui/badge";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyMedia,
-  EmptyTitle,
-} from "skytrack-ui/empty";
+import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from "skytrack-ui/empty";
 import { PageHeader } from "skytrack-ui/page-header";
 import { Search } from "skytrack-ui/search";
 import { FilterButton } from "skytrack-ui/filter-button";
 import { LibraryEmptyStateThumbnail } from "@/ui/components/library-empty-state-thumbnail";
-import { LibraryPageLayout } from "@/features/library/cards/library-presentation.tsx";
+import { ContentPageLayout } from "@/ui/layout/content-page-layout";
 import type { LibMission } from "@/features/library/database/store";
 import { WORKSPACES } from "@/features/library/workspace/workspace-data.ts";
 import { LibraryCardFrame } from "@/features/library/cards/library-presentation.tsx";
@@ -56,25 +51,20 @@ export default function StarredPage({
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return missions.filter(
       (entry) =>
-        (!normalizedQuery ||
-          entry.mission.name.toLocaleLowerCase().includes(normalizedQuery)) &&
-        (workspaceFilter.length === 0 ||
-          workspaceFilter.includes(entry.workspaceId)),
+        (!normalizedQuery || entry.mission.name.toLocaleLowerCase().includes(normalizedQuery)) &&
+        (workspaceFilter.length === 0 || workspaceFilter.includes(entry.workspaceId)),
     );
   }, [missions, query, workspaceFilter]);
 
   return (
-    <LibraryPageLayout
+    <ContentPageLayout
       titleId="ms-lib-starred-title"
       header={
         <PageHeader
-          className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 px-6 pb-4 pt-5"
+          className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 p-6"
           data-testid="ms-lib-page-header-row"
           title={
-            <span
-              id="ms-lib-starred-title"
-              data-testid="ms-lib-page-header-copy"
-            >
+            <span id="ms-lib-starred-title" data-testid="ms-lib-page-header-copy">
               Starred
             </span>
           }
@@ -97,13 +87,7 @@ export default function StarredPage({
           className="w-full md:w-auto"
         >
           Workspace
-          {workspaceFilter.length > 0 ? (
-            <Badge
-              count={workspaceFilter.length}
-              status="processing"
-              size="sm"
-            />
-          ) : null}
+          {workspaceFilter.length > 0 ? <Badge count={workspaceFilter.length} status="processing" size="sm" /> : null}
           <CaretDownIcon aria-hidden="true" className="size-3.5" />
         </FilterButton>
       </div>
@@ -112,16 +96,10 @@ export default function StarredPage({
           <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0">
             <LibraryEmptyStateThumbnail kind="starred-folder" />
           </EmptyMedia>
-          <EmptyTitle
-            data-testid="ms-lib-empty-title"
-            role="heading"
-            aria-level={2}
-          >
+          <EmptyTitle data-testid="ms-lib-empty-title" role="heading" aria-level={2}>
             No starred missions yet
           </EmptyTitle>
-          <EmptyDescription>
-            Star a mission to keep it close at hand.
-          </EmptyDescription>
+          <EmptyDescription>Star a mission to keep it close at hand.</EmptyDescription>
         </Empty>
       ) : filteredMissions.length === 0 ? (
         <Empty>
@@ -131,9 +109,7 @@ export default function StarredPage({
           <EmptyTitle role="heading" aria-level={2}>
             No missions match these filters
           </EmptyTitle>
-          <EmptyDescription>
-            Clear the search or Workspace filter to see starred missions.
-          </EmptyDescription>
+          <EmptyDescription>Clear the search or Workspace filter to see starred missions.</EmptyDescription>
         </Empty>
       ) : (
         <div
@@ -144,35 +120,20 @@ export default function StarredPage({
           {filteredMissions.map((entry) => {
             const mission = entry.mission;
             const testId = `ms-lib-starred-${mission.id}`;
-            const onOpen = () =>
-              cardHandlers.openMission(
-                entry.projectId,
-                entry.project,
-                mission.id,
-              );
+            const onOpen = () => cardHandlers.openMission(entry.projectId, entry.project, mission.id);
             const worldAssetId = resolveMissionWorldAssetId(mission, worlds);
-            const crumb = missionProjectCrumb(
-              entry,
-              cardHandlers.switchWorkspace,
-              () => cardHandlers.openProject(entry.projectId),
+            const crumb = missionProjectCrumb(entry, cardHandlers.switchWorkspace, () =>
+              cardHandlers.openProject(entry.projectId),
             );
             return (
               <div key={`mission-${mission.id}`} role="listitem">
                 <LibraryCardFrame
                   label={mission.name}
                   testId={testId}
-                  actions={getMissionCardActions(
-                    entry.projectId,
-                    entry.project,
-                    mission,
-                    cardHandlers,
-                  )}
+                  actions={getMissionCardActions(entry.projectId, entry.project, mission, cardHandlers)}
                   starred={mission.starred}
                   onToggleStar={
-                    mission.viewOnly
-                      ? undefined
-                      : () =>
-                          cardHandlers.toggleStar(entry.projectId, mission.id)
+                    mission.viewOnly ? undefined : () => cardHandlers.toggleStar(entry.projectId, mission.id)
                   }
                   onOpen={onOpen}
                   thumbnail={
@@ -195,13 +156,10 @@ export default function StarredPage({
                       ) : null}
                     </LibraryCardThumbnail>
                   }
+                  titleBefore={crumb}
                   title={mission.name}
-                  titleAside={
-                    mission.viewOnly ? (
-                      <Badge className="rounded-(--radius)" count="View only" />
-                    ) : null
-                  }
-                  metadata={missionMetadata(mission, crumb)}
+                  titleAside={mission.viewOnly ? <Badge className="rounded-(--radius)" count="View only" /> : null}
+                  metadata={missionMetadata(mission)}
                   footerClassName="ms-lib-card-footer mt-auto flex items-center justify-between gap-2 pt-1"
                   footer={missionFooter(currentUserName, mission.updatedAt)}
                 />
@@ -210,6 +168,6 @@ export default function StarredPage({
           })}
         </div>
       )}
-    </LibraryPageLayout>
+    </ContentPageLayout>
   );
 }

@@ -1,9 +1,9 @@
 import { STORAGE_KEYS, STORAGE_VERSIONS } from "@/shared/storage-keys";
 import type { DroneGeometry } from "@/domain/drone-geometry";
 import type { DroneOnboardingData } from "@/domain/drone-onboarding";
+import type { DroneCameraProfile } from "@/domain/drone-camera";
 
-export type DroneFirmwareFamily =
-  "PX4" | "ArduPilot" | "DJI" | "Other" | "Unspecified";
+export type DroneFirmwareFamily = "PX4" | "ArduPilot" | "DJI" | "Other" | "Unspecified";
 
 export const DRONE_COMPONENT_GROUPS = [
   "Flight Control",
@@ -28,13 +28,8 @@ export const DRONE_COMPONENT_GROUPS = [
 
 export type DroneComponentGroup = (typeof DRONE_COMPONENT_GROUPS)[number];
 
-export const DRONE_COMPONENT_INSTALL_STATES = [
-  "Unspecified",
-  "Installed",
-  "Planned",
-] as const;
-export type DroneComponentInstallState =
-  (typeof DRONE_COMPONENT_INSTALL_STATES)[number];
+export const DRONE_COMPONENT_INSTALL_STATES = ["Unspecified", "Installed", "Planned"] as const;
+export type DroneComponentInstallState = (typeof DRONE_COMPONENT_INSTALL_STATES)[number];
 
 export const DRONE_DATA_SOURCE_TYPES = [
   "Unverified",
@@ -51,30 +46,6 @@ export interface DroneHardwareSpecification {
   id: string;
   label: string;
   value: string;
-}
-
-export interface DroneCameraProfile {
-  id: string;
-  name: string;
-  sensorFormat?: string;
-  effectivePixelsMp?: number;
-  sensorWidthMm: number;
-  sensorHeightMm: number;
-  focalLengthMm: number;
-  equivalentFocalLength35mm?: number;
-  fovDeg?: {
-    diagonal?: number;
-    horizontal?: number;
-    vertical?: number;
-  };
-  aperture?: string;
-  shutter?: string;
-  maxDigitalZoom?: number;
-  resolutionWidthPx?: number;
-  resolutionHeightPx?: number;
-  dataStatus?: string;
-  sourceNote?: string;
-  sourceUrls?: string[];
 }
 
 export interface DroneHardwareComponent {

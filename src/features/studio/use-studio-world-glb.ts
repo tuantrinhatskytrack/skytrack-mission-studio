@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { StudioMission } from "@/domain/mission-model";
 import type { MissionWorldOption } from "./studio-dialogs";
 import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
@@ -26,8 +26,12 @@ export function useStudioWorldGlb({
     worldOptions.find((world) => world.id === mission.worldId) ??
     worldOptions.find((world) => world.name === mission.world)
   )?.glbAssetId;
-  const selectedWorld = worldOptions.find((world) => world.id === mission.worldId) ?? worldOptions.find((world) => world.name === mission.world);
-  const selectedRevision = selectedWorld ? worldRevisionFor({ ...selectedWorld, status: selectedWorld.status === "Legacy" ? "Draft" : selectedWorld.status }) : null;
+  const selectedWorld =
+    worldOptions.find((world) => world.id === mission.worldId) ??
+    worldOptions.find((world) => world.name === mission.world);
+  const selectedRevision = selectedWorld
+    ? worldRevisionFor({ ...selectedWorld, status: selectedWorld.status === "Legacy" ? "Draft" : selectedWorld.status })
+    : null;
   const worldAsset = useWorldGlbAsset(selectedAssetId);
   const importer = useWorldGlbImport({ workspaceId, persistWorld });
   const onImportWorld = useCallback(
@@ -39,14 +43,19 @@ export function useStudioWorldGlb({
     [announce, importer.importWorld, onSelectImportedWorld],
   );
 
-  return {
-    onImportWorld,
-    sceneWorld: {
+  const sceneWorld = useMemo(
+    () => ({
       assetId: selectedAssetId,
       blob: worldAsset.asset?.model ?? null,
       error: worldAsset.error,
       loading: worldAsset.loading,
       worldTransform: selectedRevision ? worldTransformFromRevision(selectedRevision.params) : undefined,
-    },
+    }),
+    [selectedAssetId, worldAsset.asset?.model, worldAsset.error, worldAsset.loading, selectedRevision],
+  );
+
+  return {
+    onImportWorld,
+    sceneWorld,
   };
 }

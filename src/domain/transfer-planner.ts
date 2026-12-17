@@ -12,16 +12,9 @@ import {
   type ValidationIssue,
   type Waypoint,
 } from "./mission-types";
-import {
-  getMissionRouteWaypoints,
-  getMissionSequence,
-} from "./mission-sequence";
+import { getMissionRouteWaypoints, getMissionSequence } from "./mission-sequence";
 import { dist3 } from "./geo-math";
-import {
-  generateAreaScan,
-  generateAreaTraversal,
-  isValidRing,
-} from "./area-scan";
+import { generateAreaScan, generateAreaTraversal, isValidRing, ringEdges } from "./area-scan";
 import { avoidBaseM, avoidTopM, detourAroundAvoid } from "./avoid-detour";
 
 export interface DerivedTransfer {
@@ -44,25 +37,15 @@ export interface DerivedTransfer {
 
 function pointInPolygon(p: EnuPoint, ring: EnuPoint[]): boolean {
   let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
-    const a = ring[i];
-    const b = ring[j];
-    if (
-      a.y > p.y !== b.y > p.y &&
-      p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x
-    ) {
+  for (const { current: b, next: a } of ringEdges(ring)) {
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
       inside = !inside;
     }
   }
   return inside;
 }
 
-function segIntersectsSeg(
-  a: EnuPoint,
-  b: EnuPoint,
-  c: EnuPoint,
-  d: EnuPoint,
-): boolean {
+function segIntersectsSeg(a: EnuPoint, b: EnuPoint, c: EnuPoint, d: EnuPoint): boolean {
   const r = { x: b.x - a.x, y: b.y - a.y };
   const s = { x: d.x - c.x, y: d.y - c.y };
   const denom = r.x * s.y - r.y * s.x;
@@ -76,16 +59,11 @@ function polylineIntersectsRing(line: EnuPoint[], ring: EnuPoint[]): boolean {
   if (ring.length < 3) return false;
   for (const p of line) if (pointInPolygon(p, ring)) return true;
   for (let i = 1; i < line.length; i += 1) {
-    for (let j = 0; j < ring.length; j += 1) {
-      if (
-        segIntersectsSeg(
-          line[i - 1],
-          line[i],
-          ring[j],
-          ring[(j + 1) % ring.length],
-        )
-      )
-        return true;
+    const previous = line[i - 1];
+    const current = line[i];
+    if (!previous || !current) continue;
+    for (const { current: start, next: end } of ringEdges(ring)) {
+      if (segIntersectsSeg(previous, current, start, end)) return true;
     }
   }
   return false;
@@ -102,24 +80,14 @@ interface PlanLegResult {
     using detourAroundAvoid where possible. If blocked by an Avoid volume and no
     clear detour is found, returns blocked info and empty points (never draws a straight
     line through the Avoid volume). */
-export function planTransferLeg(
-  a: EnuVec,
-  b: EnuVec,
-  avoids: AvoidZone[],
-): PlanLegResult {
-  const activeAvoids = avoids.filter(
-    (o) => isValidRing(o.points) && avoidTopM(o) > 0,
-  );
+export function planTransferLeg(a: EnuVec, b: EnuVec, avoids: AvoidZone[]): PlanLegResult {
+  const activeAvoids = avoids.filter((o) => isValidRing(o.points) && avoidTopM(o) > 0);
 
   // 1. Check if either endpoint is inside an Avoid volume
   for (const avoid of activeAvoids) {
     const top = avoidTopM(avoid);
     const base = avoidBaseM(avoid);
-    if (
-      a.z <= top &&
-      a.z >= base &&
-      pointInPolygon({ x: a.x, y: a.y }, avoid.points)
-    ) {
+    if (a.z <= top && a.z >= base && pointInPolygon({ x: a.x, y: a.y }, avoid.points)) {
       return {
         points: [],
         hasDetour: false,
@@ -127,11 +95,7 @@ export function planTransferLeg(
         blockedAvoidLabel: avoid.label,
       };
     }
-    if (
-      b.z <= top &&
-      b.z >= base &&
-      pointInPolygon({ x: b.x, y: b.y }, avoid.points)
-    ) {
+    if (b.z <= top && b.z >= base && pointInPolygon({ x: b.x, y: b.y }, avoid.points)) {
       return {
         points: [],
         hasDetour: false,
@@ -154,6 +118,7 @@ export function planTransferLeg(
       for (let k = 0; k < pts.length - 1; k += 1) {
         const segA = pts[k];
         const segB = pts[k + 1];
+        if (!segA || !segB) continue;
         if (Math.min(segA.z, segB.z) > top) continue;
         if (Math.max(segA.z, segB.z) < base) continue;
         if (
@@ -201,6 +166,7 @@ export function planTransferLeg(
     for (let k = 0; k < pts.length - 1; k += 1) {
       const segA = pts[k];
       const segB = pts[k + 1];
+      if (!segA || !segB) continue;
       if (Math.min(segA.z, segB.z) <= top && Math.max(segA.z, segB.z) >= base) {
         if (
           polylineIntersectsRing(
@@ -227,9 +193,7 @@ export function planTransferLeg(
 
 /** Compute transfer paths between adjacent Route/Area blocks in mission
     sequence order. Legacy missions without order metadata stay Route-first. */
-export function computeDerivedTransfers(
-  mission: StudioMission,
-): DerivedTransfer[] {
+export function computeDerivedTransfers(mission: StudioMission): DerivedTransfer[] {
   const avoids = mission.avoids ?? [];
 
   // Group authored waypoints by route
@@ -254,10 +218,7 @@ export function computeDerivedTransfers(
     .filter((a) => isValidRing(a.points))
     .map((area) => ({
       area,
-      scanPoints: generateAreaTraversal(
-        area,
-        area.scanLines ?? generateAreaScan(area),
-      ),
+      scanPoints: generateAreaTraversal(area, area.scanLines ?? generateAreaScan(area)),
       generatedWaypoints: mission.waypoints
         .filter((waypoint) => waypoint.generatedByArea === area.id)
         .sort((a, b) => a.seq - b.seq),
@@ -269,35 +230,23 @@ export function computeDerivedTransfers(
     item.type === "route" ? routeById.has(item.id) : areaById.has(item.id),
   );
 
-  const endpoint = (
-    item: { type: "route" | "area"; id: string },
-    side: "start" | "end",
-  ) => {
+  const endpoint = (item: { type: "route" | "area"; id: string }, side: "start" | "end") => {
     if (item.type === "route") {
       const route = routeById.get(item.id);
       if (!route) return null;
-      return side === "start"
-        ? route.waypoints[0]
-        : route.waypoints[route.waypoints.length - 1];
+      return side === "start" ? route.waypoints[0] : route.waypoints[route.waypoints.length - 1];
     }
     const entry = areaById.get(item.id);
     if (!entry) return null;
     const pointIndex = side === "start" ? 0 : entry.scanPoints.length - 1;
     const point = entry.scanPoints[pointIndex];
+    if (!point) return null;
     const waypoint =
-      side === "start"
-        ? entry.generatedWaypoints[0]
-        : entry.generatedWaypoints[entry.generatedWaypoints.length - 1];
+      side === "start" ? entry.generatedWaypoints[0] : entry.generatedWaypoints[entry.generatedWaypoints.length - 1];
     return {
       x: waypoint?.x ?? point.x,
       y: waypoint?.y ?? point.y,
-      z:
-        waypoint?.z ??
-        getAreaFlightAltitudeM(
-          entry.area,
-          mission.takeoffAltM,
-          mission.worldType ?? "3D",
-        ),
+      z: waypoint?.z ?? getAreaFlightAltitudeM(entry.area, mission.takeoffAltM, mission.worldType ?? "3D"),
     } satisfies EnuVec;
   };
 
@@ -310,6 +259,7 @@ export function computeDerivedTransfers(
   for (let i = 0; i < activeSequence.length - 1; i += 1) {
     const from = activeSequence[i];
     const to = activeSequence[i + 1];
+    if (!from || !to) continue;
     const fromPt = endpoint(from, "end");
     const toPt = endpoint(to, "start");
     if (!fromPt || !toPt) continue;
@@ -317,12 +267,10 @@ export function computeDerivedTransfers(
     const leg = planTransferLeg(fromPt, toPt, avoids);
     const dist =
       leg.points.length >= 2
-        ? leg.points
-            .slice(1)
-            .reduce(
-              (acc, point, index) => acc + dist3(leg.points[index], point),
-              0,
-            )
+        ? leg.points.slice(1).reduce((acc, point, index) => {
+            const previous = leg.points[index];
+            return previous ? acc + dist3(previous, point) : acc;
+          }, 0)
         : dist3(fromPt, toPt);
     const fromLabel = labelFor(from);
     const toLabel = labelFor(to);
@@ -367,9 +315,7 @@ export function validateTransfers(mission: StudioMission): ValidationIssue[] {
         id: `transfer-issue-${t.id}`,
         level: "error",
         message: t.errorMessage,
-        target: t.blockedByAvoidId
-          ? { kind: "avoid", id: t.blockedByAvoidId }
-          : undefined,
+        target: t.blockedByAvoidId ? { kind: "avoid", id: t.blockedByAvoidId } : undefined,
       });
     }
   }

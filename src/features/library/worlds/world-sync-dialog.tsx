@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CheckCircleIcon, InfoIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription, AlertTitle } from "skytrack-ui/alert";
 import { Button } from "skytrack-ui/button";
 import {
@@ -11,18 +12,14 @@ import {
   DialogPortal,
   DialogTitle,
 } from "skytrack-ui/dialog";
-import {
-  Progress,
-  ProgressIndicator,
-  ProgressTrack,
-} from "skytrack-ui/progress";
+import { Progress, ProgressIndicator, ProgressTrack } from "skytrack-ui/progress";
 import { useDevRouteScenarioEnabled } from "@/shared/dev-scenario-state";
-import type { WorkspaceWorldRecord } from "../database/workspace-resources-store";
+import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
 import {
   computeWorkspaceWorldStorage,
   updateWorldSyncStatus,
-} from "../database/world-management-store";
-import { libraryToastManager } from "../library-toast-manager";
+} from "@/features/library/database/world-management-store";
+import { libraryToastManager } from "@/features/library/library-toast-manager";
 import { formatWorldBytes } from "@/shared/file-size";
 
 export function WorldSyncDialog({
@@ -42,9 +39,7 @@ export function WorldSyncDialog({
   const full = useDevRouteScenarioEnabled("world-sync-storage-full");
   const plan = useDevRouteScenarioEnabled("world-sync-community-plan");
   const fail = useDevRouteScenarioEnabled("world-sync-failed");
-  const [phase, setPhase] = useState<
-    "confirm" | "checks" | "upload" | "done" | "failed"
-  >("confirm");
+  const [phase, setPhase] = useState<"confirm" | "checks" | "upload" | "done" | "failed">("confirm");
   const [progress, setProgress] = useState(0);
   const projected = computeWorkspaceWorldStorage([
     ...worlds.filter((item) => item.id !== world.id),
@@ -59,10 +54,7 @@ export function WorldSyncDialog({
   }, [open]);
   useEffect(() => {
     if (phase !== "upload") return;
-    const timer = window.setInterval(
-      () => setProgress((value) => Math.min(100, value + 20)),
-      350,
-    );
+    const timer = window.setInterval(() => setProgress((value) => Math.min(100, value + 20)), 350);
     return () => window.clearInterval(timer);
   }, [phase]);
   useEffect(() => {
@@ -111,58 +103,62 @@ export function WorldSyncDialog({
     >
       <DialogPortal>
         <DialogBackdrop />
-        <DialogPopup aria-label="Sync world to cloud" className="sm:max-w-xl">
+        <DialogPopup aria-label="Sync world to workspace" className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>
               {phase === "done"
-                ? "World synced"
+                ? "World synced to Workspace"
                 : phase === "upload"
-                  ? "Syncing world"
+                  ? "Syncing to Workspace"
                   : phase === "checks"
-                    ? "Cloud upload checks"
-                    : "Sync to cloud"}
+                    ? "Workspace upload checks"
+                    : "Sync to Workspace"}
             </DialogTitle>
             <DialogDescription>
               {phase === "confirm"
-                ? "Review the file and projected workspace storage before syncing."
+                ? "Syncing uploads this World and shares it with all members in this workspace."
                 : ""}
             </DialogDescription>
           </DialogHeader>
           {phase === "confirm" ? (
             <div className="space-y-3 text-sm">
               <p>
-                <strong>Payload:</strong>{" "}
-                {world.glbFileName ?? "Reconstruction package"} ·{" "}
-                {formatWorldBytes(usage)}
+                <strong>Payload:</strong> {world.glbFileName ?? "Reconstruction package"} · {formatWorldBytes(usage)}
               </p>
               <p>
-                <strong>Projected workspace usage:</strong>{" "}
-                {formatWorldBytes(projected.cloudBytes)} of{" "}
+                <strong>Projected workspace usage:</strong> {formatWorldBytes(projected.cloudBytes)} of{" "}
                 {formatWorldBytes(projected.cloudAllowanceBytes)}
               </p>
               {projectedFull ? (
                 <Alert variant="destructive">
-                  <AlertTitle>Cloud storage limit exceeded</AlertTitle>
-                  <AlertDescription>
-                    This World would exceed the workspace cloud allowance.
-                  </AlertDescription>
+                  <WarningCircleIcon className="size-5 shrink-0" aria-hidden="true" />
+                  <div className="grid gap-1">
+                    <AlertTitle>Cloud storage limit exceeded</AlertTitle>
+                    <AlertDescription>This World would exceed the workspace cloud allowance.</AlertDescription>
+                  </div>
                 </Alert>
               ) : null}
               <Alert>
-                <AlertTitle>Pre-upload check</AlertTitle>
-                <AlertDescription>
-                  World metadata and file size will be checked before upload.
-                </AlertDescription>
+                <InfoIcon className="size-5 shrink-0" aria-hidden="true" />
+                <div className="grid gap-1">
+                  <AlertTitle>Visible to workspace members</AlertTitle>
+                  <AlertDescription>
+                    Once synced, all members in this workspace can view and use this World in Missions. Metadata and
+                    file size are checked before upload.
+                  </AlertDescription>
+                </div>
               </Alert>
             </div>
           ) : null}
           {phase === "checks" ? (
             <Alert variant="destructive">
-              <AlertTitle>Blocked metadata found</AlertTitle>
-              <AlertDescription>
-                Embedded scripts or unsupported metadata must be removed before
-                this World can sync.
-              </AlertDescription>
+              <WarningCircleIcon className="size-5 shrink-0" aria-hidden="true" />
+              <div className="grid gap-1">
+                <AlertTitle>Blocked metadata found</AlertTitle>
+                <AlertDescription>
+                  Embedded scripts or unsupported metadata must be removed before this World can sync.
+                </AlertDescription>
+              </div>
             </Alert>
           ) : null}
           {phase === "upload" ? (
@@ -177,23 +173,27 @@ export function WorldSyncDialog({
             </div>
           ) : null}
           {phase === "done" ? (
-            <Alert>
-              <AlertTitle>{world.name} is synced</AlertTitle>
-              <AlertDescription>
-                Workspace members can now use this World.
-              </AlertDescription>
+            <Alert variant="success">
+              <CheckCircleIcon className="size-5 shrink-0" aria-hidden="true" />
+              <div className="grid gap-1">
+                <AlertTitle>{world.name} is synced</AlertTitle>
+                <AlertDescription>Workspace members can now use this World.</AlertDescription>
+              </div>
             </Alert>
           ) : null}
           {phase === "failed" ? (
             <Alert variant="destructive">
-              <AlertTitle>{gateTitle || "Sync failed"}</AlertTitle>
-              <AlertDescription>
-                {plan
-                  ? "Cloud sync is not included in the Community plan."
-                  : full || projectedFull
-                    ? "Free workspace storage is full. Remove a cloud World or upgrade the plan."
-                    : "The upload did not complete. Try again."}
-              </AlertDescription>
+              <WarningCircleIcon className="size-5 shrink-0" aria-hidden="true" />
+              <div className="grid gap-1">
+                <AlertTitle>{gateTitle || "Sync failed"}</AlertTitle>
+                <AlertDescription>
+                  {plan
+                    ? "Cloud sync is not included in the Community plan."
+                    : full || projectedFull
+                      ? "Free workspace storage is full. Remove a cloud World or upgrade the plan."
+                      : "The upload did not complete. Try again."}
+                </AlertDescription>
+              </div>
             </Alert>
           ) : null}
           <DialogFooter>
@@ -203,7 +203,7 @@ export function WorldSyncDialog({
                   Cancel
                 </Button>
                 <Button onClick={begin} disabled={projectedFull}>
-                  Check and sync
+                  Sync to Workspace
                 </Button>
               </>
             ) : phase === "checks" ? (
@@ -211,23 +211,17 @@ export function WorldSyncDialog({
                 <Button variant="outline" onClick={onClose}>
                   Cancel
                 </Button>
-                <Button onClick={() => setPhase("upload")}>
-                  Strip blocked metadata &amp; sync
-                </Button>
+                <Button onClick={() => setPhase("upload")}>Strip blocked metadata &amp; sync</Button>
               </>
             ) : phase === "failed" ? (
               <>
                 <Button variant="outline" onClick={onClose}>
                   Close
                 </Button>
-                {!full && !projectedFull && !plan ? (
-                  <Button onClick={retry}>Retry sync</Button>
-                ) : null}
+                {!full && !projectedFull && !plan ? <Button onClick={retry}>Retry sync</Button> : null}
               </>
             ) : (
-              <Button onClick={onClose}>
-                {phase === "done" ? "Done" : "Close"}
-              </Button>
+              <Button onClick={onClose}>{phase === "done" ? "Done" : "Close"}</Button>
             )}
           </DialogFooter>
         </DialogPopup>

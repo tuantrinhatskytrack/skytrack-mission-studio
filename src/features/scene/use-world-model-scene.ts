@@ -61,7 +61,11 @@ export function useWorldModelScene({
     source?.assetId,
     source?.blob,
     source?.worldTransform?.groundOffsetZ,
+    source?.worldTransform?.groundOffsetX,
+    source?.worldTransform?.groundOffsetY,
+    source?.worldTransform?.groundRollDeg,
     source?.worldTransform?.groundTiltDeg,
+    source?.worldTransform?.groundYawDeg,
     source?.worldTransform?.scale,
     source?.worldTransform?.northDeg,
     status,
@@ -70,9 +74,6 @@ export function useWorldModelScene({
 
   const error = source?.error ?? renderError;
   const loading =
-    active &&
-    status === "ready" &&
-    !error &&
-    (Boolean(source?.loading) || !source?.blob || renderState === "loading");
+    active && status === "ready" && !error && (Boolean(source?.loading) || !source?.blob || renderState === "loading");
   return { active, loading, error };
 }

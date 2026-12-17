@@ -24,11 +24,7 @@ import {
 import type { SimApi } from "@/features/simulation/simulation";
 
 export function useStudioDocumentState() {
-  const [doc, dispatchDocument] = useReducer(
-    studioMissionReducer,
-    undefined,
-    emptyStudioMissionDocument,
-  );
+  const [doc, dispatchDocument] = useReducer(studioMissionReducer, undefined, emptyStudioMissionDocument);
   const { mission, past, future } = doc;
   const missionRef = useRef(mission);
   missionRef.current = mission;
@@ -41,6 +37,8 @@ export function useStudioDocumentState() {
 
   return { doc, mission, past, future, missionRef, dispatchDocument, dirty };
 }
+
+export type StudioDocumentModel = ReturnType<typeof useStudioDocumentState>;
 
 interface UseMissionHistoryActionsArgs {
   mission: StudioMission;
@@ -72,9 +70,7 @@ export function useMissionHistoryActions({
       setSelection(null);
       if (sim.status === "running" || sim.status === "paused") {
         sim.abort();
-        say(
-          `${label ?? "Design updated."} Simulation aborted — design changed.`,
-        );
+        say(`${label ?? "Design updated."} Simulation aborted — design changed.`);
       } else if (label) {
         say(label);
       }
@@ -85,8 +81,9 @@ export function useMissionHistoryActions({
   const undo = useCallback(() => {
     if (past.length === 0) return;
     let restored: StudioMission | null = null;
+    const snapshot = past[past.length - 1];
     try {
-      restored = missionFromSnapshot(past[past.length - 1]);
+      if (snapshot !== undefined) restored = missionFromSnapshot(snapshot);
     } catch {
       /* keep current */
     }
@@ -99,8 +96,8 @@ export function useMissionHistoryActions({
             !mission.waypoints.some((current) => current.id === waypoint.id),
         )
       : [];
-    if (resurrected.length === 1)
-      setSelection({ kind: "waypoint", id: resurrected[0].id });
+    const resurrectedWaypoint = resurrected[0];
+    if (resurrected.length === 1 && resurrectedWaypoint) setSelection({ kind: "waypoint", id: resurrectedWaypoint.id });
     else setSelection(null);
     say("Undone.");
   }, [dispatchDocument, mission, past, say, setSelection]);

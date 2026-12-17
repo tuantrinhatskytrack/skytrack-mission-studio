@@ -24,8 +24,12 @@ export function loadWorldGlbModel({
   missionRef: MutableRefObject<StudioMission>;
   onState: (state: WorldGlbSceneState, message?: string) => void;
   worldTransform?: {
+    groundOffsetX: number;
+    groundOffsetY: number;
     groundOffsetZ: number;
+    groundRollDeg: number;
     groundTiltDeg: number;
+    groundYawDeg: number;
     scale: number;
     northDeg: number;
   };
@@ -35,27 +39,22 @@ export function loadWorldGlbModel({
   let removeReadyListener: (() => void) | null = null;
   let urlRevoked = false;
   const url = URL.createObjectURL(blob);
-  const anchor = Cesium.Cartesian3.fromDegrees(
-    origin.lng,
-    origin.lat,
-    worldTransform?.groundOffsetZ ?? 0,
-  );
-  const modelMatrix = worldTransform
-    ? Cesium.Transforms.headingPitchRollToFixedFrame(
-        anchor,
-        new Cesium.HeadingPitchRoll(
-          Cesium.Math.toRadians(worldTransform.northDeg),
-          Cesium.Math.toRadians(worldTransform.groundTiltDeg),
-          0,
-        ),
-      )
-    : Cesium.Transforms.eastNorthUpToFixedFrame(anchor);
-  if (worldTransform)
-    Cesium.Matrix4.multiplyByUniformScale(
-      modelMatrix,
-      Math.max(0.000001, worldTransform.scale),
-      modelMatrix,
+  const anchor = Cesium.Cartesian3.fromDegrees(origin.lng, origin.lat, worldTransform?.groundOffsetZ ?? 0);
+  let modelMatrix = Cesium.Transforms.eastNorthUpToFixedFrame(anchor);
+  if (worldTransform) {
+    const localOffset = new Cesium.Cartesian3(worldTransform.groundOffsetX, worldTransform.groundOffsetY, 0);
+    const offsetAnchor = Cesium.Matrix4.multiplyByPoint(modelMatrix, localOffset, new Cesium.Cartesian3());
+    modelMatrix = Cesium.Transforms.headingPitchRollToFixedFrame(
+      offsetAnchor,
+      new Cesium.HeadingPitchRoll(
+        Cesium.Math.toRadians(worldTransform.northDeg + worldTransform.groundYawDeg),
+        Cesium.Math.toRadians(worldTransform.groundTiltDeg),
+        Cesium.Math.toRadians(worldTransform.groundRollDeg),
+      ),
     );
+  }
+  if (worldTransform)
+    Cesium.Matrix4.multiplyByUniformScale(modelMatrix, Math.max(0.000001, worldTransform.scale), modelMatrix);
   const revokeUrl = () => {
     if (urlRevoked) return;
     URL.revokeObjectURL(url);
@@ -100,19 +99,11 @@ export function loadWorldGlbModel({
             const geo = enuToLngLat(point.x, point.y, missionOriginValue);
             return Cesium.Cartesian3.fromDegrees(geo.lng, geo.lat, 0);
           });
-          const geometrySphere =
-            Cesium.BoundingSphere.fromPoints(missionPoints);
-          const sceneSphere = Cesium.BoundingSphere.union(
-            model.boundingSphere,
-            geometrySphere,
-          );
+          const geometrySphere = Cesium.BoundingSphere.fromPoints(missionPoints);
+          const sceneSphere = Cesium.BoundingSphere.union(model.boundingSphere, geometrySphere);
           viewer.camera.viewBoundingSphere(
             sceneSphere,
-            new Cesium.HeadingPitchRange(
-              0.6,
-              -0.62,
-              Math.max(8, sceneSphere.radius * 1.6),
-            ),
+            new Cesium.HeadingPitchRange(0.6, -0.62, Math.max(8, sceneSphere.radius * 1.6)),
           );
           viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
           viewer.scene.requestRender();
@@ -123,8 +114,7 @@ export function loadWorldGlbModel({
         }
       };
       if (model.ready) fitLoadedModel();
-      else
-        removeReadyListener = model.readyEvent.addEventListener(fitLoadedModel);
+      else removeReadyListener = model.readyEvent.addEventListener(fitLoadedModel);
       viewer.scene.requestRender();
     })
     .catch(() => {

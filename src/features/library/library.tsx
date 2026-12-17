@@ -58,7 +58,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { SidebarProvider } from "skytrack-ui/sidebar";
 
-import { seedTemplates, type LibTemplate } from "./database/store";
+import { seedTemplates, type LibTemplate } from "@/features/library/database/store";
 import {
   getSharedProject,
   getWorkspace,
@@ -66,44 +66,31 @@ import {
   readActiveWorkspaceId,
   saveActiveWorkspaceId,
   SHARED_PROJECTS,
-} from "./workspace/workspace-data.ts";
-import LibraryDialogsHost from "./dialogs/library-dialogs-host.tsx";
+} from "@/features/library/workspace/workspace-data.ts";
+import LibraryDialogsHost from "@/features/library/dialogs/library-dialogs-host.tsx";
 import LibraryAnnounceRegion from "./library-announce-region";
 import LibrarySidebar from "./library-sidebar";
 import LibraryTopbar, { droneEditorBreadcrumbName } from "./library-topbar";
 import LibraryMainContent from "./library-main-content";
-import { useWorkspaceResources } from "./workspace/use-workspace-resources.ts";
+import { useWorkspaceResources } from "@/features/library/workspace/use-workspace-resources.ts";
 import { useMapDataImport } from "./use-map-data-import";
 import {
   createLibraryResourceEditorActions,
   useLibraryResourceEditors,
-} from "./workspace/use-library-resource-editors.ts";
-import { useLibraryProjects } from "./workspace/use-library-projects.ts";
-import { useDroneProfileRoute } from "./workspace/use-drone-profile-route.ts";
+} from "@/features/library/workspace/use-library-resource-editors.ts";
+import { useLibraryProjects } from "@/features/library/workspace/use-library-projects.ts";
+import { useDroneProfileRoute } from "@/features/library/workspace/use-drone-profile-route.ts";
 import {
   useLibraryNavigationActions,
   type LibraryNavigate,
-} from "./workspace/use-library-navigation-actions.ts";
-import { useLibraryAccountSettings } from "./account/use-library-account-settings.ts";
-import { createLibraryCardActionHandlers } from "./cards/library-card-actions";
-import { SHARED_WORKSPACE_WORLDS } from "./database/world-management-store";
-import {
-  DEV_SCENARIO_IDS,
-  useDevRouteScenarioEnabled,
-  useDevScenarioEnabled,
-} from "@/shared/dev-scenario-state";
-import {
-  templateSearchAnnouncement,
-  useTemplateSearch,
-} from "./use-template-search";
-import type {
-  AIModelCategory,
-  LibraryEntry,
-  LibrarySection,
-} from "./library-types";
+} from "@/features/library/workspace/use-library-navigation-actions.ts";
+import { useLibraryAccountSettings } from "@/features/library/account/use-library-account-settings.ts";
+import { createLibraryCardActionHandlers } from "@/features/library/cards/library-card-actions";
+import { SHARED_WORKSPACE_WORLDS } from "@/features/library/database/world-management-store";
+import { DEV_SCENARIO_IDS, useDevRouteScenarioEnabled, useDevScenarioEnabled } from "@/shared/dev-scenario-state";
+import { templateSearchAnnouncement, useTemplateSearch } from "./use-template-search";
+import type { AIModelCategory, LibraryEntry, LibrarySection } from "./library-types";
 import type { DroneProfileEditorRoute, WorldRouteView } from "./router";
-
-export type { LibraryEntry, LibrarySection } from "./library-types";
 
 /* Seeds live in `modules/library/database/*.json` (see `modules/library/database/store.ts`); the
    pixel-observed notes moved there with the data. */
@@ -149,11 +136,8 @@ export default function StudioLibrary({
   onAnnounce: (text: string) => void;
   onLogout: () => void;
 }) {
-  const [aiModelCategory, setAIModelCategory] =
-    useState<AIModelCategory>("all");
-  const [runEnvironment, setRunEnvironment] = useState<"local" | "cloud">(
-    "local",
-  );
+  const [aiModelCategory, setAIModelCategory] = useState<AIModelCategory>("all");
+  const [runEnvironment, setRunEnvironment] = useState<"local" | "cloud">("local");
   const {
     accountProfile,
     notificationPreferences,
@@ -175,30 +159,14 @@ export default function StudioLibrary({
     setActiveWorkspaceId(workspace.id);
     saveActiveWorkspaceId(workspace.id);
   }, [activeWorkspaceId, workspaceSlug]);
-  const activeWorkspace = getWorkspace(
-    getWorkspaceBySlug(workspaceSlug)?.id ?? activeWorkspaceId,
-  );
-  const cloudSIMAccessNotGranted = useDevScenarioEnabled(
-    DEV_SCENARIO_IDS.cloudSimAccessNotGranted,
-  );
-  const libraryEmptyStateEnabled = useDevScenarioEnabled(
-    DEV_SCENARIO_IDS.libraryEmptyState,
-  );
-  const recentNoFilterResults = useDevRouteScenarioEnabled(
-    DEV_SCENARIO_IDS.recentNoFilterResults,
-  );
-  const dronesNoSearchResults = useDevRouteScenarioEnabled(
-    DEV_SCENARIO_IDS.dronesNoSearchResults,
-  );
-  const templatesNoSearchResults = useDevRouteScenarioEnabled(
-    DEV_SCENARIO_IDS.templatesNoSearchResults,
-  );
-  const worldsNoSearchResults = useDevRouteScenarioEnabled(
-    DEV_SCENARIO_IDS.worldsNoSearchResults,
-  );
-  const aiModelsNoCategoryResults = useDevRouteScenarioEnabled(
-    DEV_SCENARIO_IDS.aiModelsNoCategoryResults,
-  );
+  const activeWorkspace = getWorkspace(getWorkspaceBySlug(workspaceSlug)?.id ?? activeWorkspaceId);
+  const cloudSIMAccessNotGranted = useDevScenarioEnabled(DEV_SCENARIO_IDS.cloudSimAccessNotGranted);
+  const libraryEmptyStateEnabled = useDevScenarioEnabled(DEV_SCENARIO_IDS.libraryEmptyState);
+  const recentNoFilterResults = useDevRouteScenarioEnabled(DEV_SCENARIO_IDS.recentNoFilterResults);
+  const dronesNoSearchResults = useDevRouteScenarioEnabled(DEV_SCENARIO_IDS.dronesNoSearchResults);
+  const templatesNoSearchResults = useDevRouteScenarioEnabled(DEV_SCENARIO_IDS.templatesNoSearchResults);
+  const worldsNoSearchResults = useDevRouteScenarioEnabled(DEV_SCENARIO_IDS.worldsNoSearchResults);
+  const aiModelsNoCategoryResults = useDevRouteScenarioEnabled(DEV_SCENARIO_IDS.aiModelsNoCategoryResults);
   const activeEmptyVariant =
     (section === "recent" && recentNoFilterResults) ||
     (section === "drones" && dronesNoSearchResults) ||
@@ -206,8 +174,7 @@ export default function StudioLibrary({
     (section === "worlds" && worldsNoSearchResults) ||
     (section === "aimodels" && aiModelsNoCategoryResults);
   const libraryDataEmpty = libraryEmptyStateEnabled && !activeEmptyVariant;
-  const canUseCloudSIM =
-    activeWorkspace.role === "Admin" && !cloudSIMAccessNotGranted;
+  const canUseCloudSIM = activeWorkspace.role === "Admin" && !cloudSIMAccessNotGranted;
   useEffect(() => {
     if (!canUseCloudSIM) setRunEnvironment("local");
   }, [activeWorkspace.id, canUseCloudSIM]);
@@ -255,14 +222,11 @@ export default function StudioLibrary({
     onAnnounce,
     setActiveWorkspaceId,
   });
-  const { query, setQuery, debouncedQuery, filteredTemplates } =
-    useTemplateSearch(TEMPLATES);
+  const { query, setQuery, debouncedQuery, filteredTemplates } = useTemplateSearch(TEMPLATES);
   useEffect(() => {
     const searchTerm = debouncedQuery.trim();
     if (section !== "templates" || !searchTerm) return;
-    onAnnounce(
-      templateSearchAnnouncement(filteredTemplates.length, searchTerm),
-    );
+    onAnnounce(templateSearchAnnouncement(filteredTemplates.length, searchTerm));
   }, [debouncedQuery, filteredTemplates.length, onAnnounce, section]);
   const {
     droneEditor,
@@ -317,20 +281,12 @@ export default function StudioLibrary({
     workspaceId: activeWorkspace.id,
     persistMapDataset,
   });
-  const activeProject = projectId
-    ? (workspaceProjects.find((p) => p.id === projectId) ?? null)
-    : null;
-  const activeTemplate = templateId
-    ? (TEMPLATES.find((t) => t.id === templateId) ?? null)
-    : null;
-  const activeSharedProject = sharedProjectId
-    ? getSharedProject(sharedProjectId)
-    : null;
+  const activeProject = projectId ? (workspaceProjects.find((p) => p.id === projectId) ?? null) : null;
+  const activeTemplate = templateId ? (TEMPLATES.find((t) => t.id === templateId) ?? null) : null;
+  const activeSharedProject = sharedProjectId ? getSharedProject(sharedProjectId) : null;
   const sharedMissionRecord = sharedMissionId
     ? projects
-        .flatMap((project) =>
-          project.missions.map((mission) => ({ project, mission })),
-        )
+        .flatMap((project) => project.missions.map((mission) => ({ project, mission })))
         .find((record) => record.mission.id === sharedMissionId)
     : null;
   const sharedView = sharedMissionRecord
@@ -362,35 +318,29 @@ export default function StudioLibrary({
   });
   const closeDroneEditor = () => onNavigate("drones", null);
 
-  const {
-    saveDroneProfile,
-    deleteDrone,
-    saveWorldProfile,
-    deleteWorld,
-    importAIModel,
-    deleteAIModel,
-  } = createLibraryResourceEditorActions({
-    droneEditor,
-    worldEditor,
-    deleteDroneId,
-    deleteWorldId,
-    deleteModelId,
-    deleteDroneReferences,
-    deleteWorldReferences,
-    modelToDelete,
-    persistDroneProfile,
-    removeDroneProfile: deleteDroneProfile,
-    persistWorldProfile,
-    removeWorldProfile: deleteWorldProfile,
-    persistAIModel,
-    removeAIModel: persistAIModelRemoval,
-    closeDroneEditor: closeDroneEditor,
-    closeWorldEditor: () => setWorldEditor(null),
-    clearDeleteDroneId: () => setDeleteDroneId(null),
-    clearDeleteWorldId: () => setDeleteWorldId(null),
-    clearDeleteModelId: () => setDeleteModelId(null),
-    onAIModelImported: () => setAIModelCategory("me"),
-  });
+  const { saveDroneProfile, deleteDrone, saveWorldProfile, deleteWorld, importAIModel, deleteAIModel } =
+    createLibraryResourceEditorActions({
+      droneEditor,
+      worldEditor,
+      deleteDroneId,
+      deleteWorldId,
+      deleteModelId,
+      deleteDroneReferences,
+      deleteWorldReferences,
+      modelToDelete,
+      persistDroneProfile,
+      removeDroneProfile: deleteDroneProfile,
+      persistWorldProfile,
+      removeWorldProfile: deleteWorldProfile,
+      persistAIModel,
+      removeAIModel: persistAIModelRemoval,
+      closeDroneEditor: closeDroneEditor,
+      closeWorldEditor: () => setWorldEditor(null),
+      clearDeleteDroneId: () => setDeleteDroneId(null),
+      clearDeleteWorldId: () => setDeleteWorldId(null),
+      clearDeleteModelId: () => setDeleteModelId(null),
+      onAIModelImported: () => setAIModelCategory("me"),
+    });
 
   const cardHandlers = createLibraryCardActionHandlers({
     openMission,
@@ -405,9 +355,14 @@ export default function StudioLibrary({
     setProjectDialog: setProjectDlg,
     setDeleteProject,
   });
+  const immersiveWorldWorkspace =
+    !libraryEmptyStateEnabled &&
+    worldView !== null &&
+    worldView !== undefined &&
+    (worldView.mode === "detail" || worldView.mode === "edit");
   return (
     <div
-      className="h-full min-h-0 flex-[1_1_auto] flex flex-col overflow-hidden bg-(--background) text-foreground"
+      className="h-full min-h-0 flex-[1_1_auto] flex flex-col overflow-hidden bg-background text-foreground"
       data-testid="ms-lib"
     >
       <LibraryAnnounceRegion announce={announce} />
@@ -415,49 +370,33 @@ export default function StudioLibrary({
         className="min-h-0 w-full flex-[1_1_auto] flex flex-col overflow-hidden"
         style={{ "--sidebar-width": "18rem" } as CSSProperties}
       >
-        <LibraryTopbar
-          runEnvironment={runEnvironment}
-          canUseCloudSIM={canUseCloudSIM}
-          onEnvironmentChange={setRunEnvironment}
-          onAnnounce={onAnnounce}
-          onNavigate={goto}
-          projectName={
-            libraryEmptyStateEnabled ? null : (activeProject?.name ?? null)
-          }
-          templateName={
-            libraryEmptyStateEnabled ? null : (activeTemplate?.title ?? null)
-          }
-          sharedProjectName={
-            libraryEmptyStateEnabled
-              ? null
-              : (activeSharedProject?.name ?? null)
-          }
-          droneEditorName={
-            libraryEmptyStateEnabled
-              ? null
-              : droneEditorBreadcrumbName(droneEditor)
-          }
-          worldView={libraryEmptyStateEnabled ? null : worldView}
-          worldName={
-            !libraryEmptyStateEnabled && worldView
-              ? ([...workspaceWorlds, ...SHARED_WORKSPACE_WORLDS].find(
-                  (world) => world.id === worldView.worldId,
-                )?.name ?? null)
-              : null
-          }
-          onOpenTemplates={() => onOpenTemplate(null)}
-        />
-
-        <div
-          className="min-h-0 flex-[1_1_auto] flex overflow-hidden bg-(--canvas)"
-          data-testid="ms-lib-body"
-        >
-          <LibrarySidebar
-            hidden={Boolean(droneEditor) && !libraryEmptyStateEnabled}
-            section={section}
-            hasStarredItems={
-              !libraryEmptyStateEnabled && starredMissions.length > 0
+        {!immersiveWorldWorkspace ? (
+          <LibraryTopbar
+            runEnvironment={runEnvironment}
+            canUseCloudSIM={canUseCloudSIM}
+            onEnvironmentChange={setRunEnvironment}
+            onAnnounce={onAnnounce}
+            onNavigate={goto}
+            projectName={libraryEmptyStateEnabled ? null : (activeProject?.name ?? null)}
+            templateName={libraryEmptyStateEnabled ? null : (activeTemplate?.title ?? null)}
+            sharedProjectName={libraryEmptyStateEnabled ? null : (activeSharedProject?.name ?? null)}
+            droneEditorName={libraryEmptyStateEnabled ? null : droneEditorBreadcrumbName(droneEditor)}
+            worldView={libraryEmptyStateEnabled ? null : worldView}
+            worldName={
+              !libraryEmptyStateEnabled && worldView
+                ? ([...workspaceWorlds, ...SHARED_WORKSPACE_WORLDS].find((world) => world.id === worldView.worldId)
+                    ?.name ?? null)
+                : null
             }
+            onOpenTemplates={() => onOpenTemplate(null)}
+          />
+        ) : null}
+
+        <div className="min-h-0 flex-[1_1_auto] flex overflow-hidden bg-(--canvas)" data-testid="ms-lib-body">
+          <LibrarySidebar
+            hidden={immersiveWorldWorkspace || (Boolean(droneEditor) && !libraryEmptyStateEnabled)}
+            section={section}
+            hasStarredItems={!libraryEmptyStateEnabled && starredMissions.length > 0}
             isSharedAccountsDetail={sharedView !== null}
             activeWorkspace={activeWorkspace}
             accountProfile={accountProfile}
@@ -473,9 +412,7 @@ export default function StudioLibrary({
             section={section}
             worldView={libraryEmptyStateEnabled ? null : worldView}
             sharedView={libraryEmptyStateEnabled ? null : sharedView}
-            activeSharedProject={
-              libraryEmptyStateEnabled ? null : activeSharedProject
-            }
+            activeSharedProject={libraryEmptyStateEnabled ? null : activeSharedProject}
             activeProject={libraryEmptyStateEnabled ? null : activeProject}
             workspaceName={activeWorkspace.name}
             workspaceId={activeWorkspace.id}
@@ -499,14 +436,11 @@ export default function StudioLibrary({
             recentMissions={
               libraryDataEmpty
                 ? []
-                : libraryEmptyStateEnabled &&
-                    recentNoFilterResults &&
-                    recentMissions.length === 0
+                : libraryEmptyStateEnabled && recentNoFilterResults && recentMissions.length === 0
                   ? homeMissions.map((entry) => ({
                       ...entry,
                       workspaceId: entry.workspaceId ?? activeWorkspace.id,
-                      workspaceName:
-                        entry.workspaceName ?? activeWorkspace.name,
+                      workspaceName: entry.workspaceName ?? activeWorkspace.name,
                     }))
                   : recentMissions
             }
@@ -538,12 +472,17 @@ export default function StudioLibrary({
             onOpenSharedAccounts={onOpenSharedAccounts}
             onUseTemplate={useTemplate}
             onDeleteWorld={setDeleteWorldId}
+            onDeleteWorldDirect={deleteWorldProfile}
+            account={{
+              profile: accountProfile,
+              themePreference,
+              onOpenPanel: setAccountPanel,
+              onUpdateThemePreference: updateThemePreference,
+            }}
             onPersistWorld={persistWorldProfile}
             onAnnounce={onAnnounce}
             onCreateDrone={() => onNavigate("drones", null, { mode: "create" })}
-            onEditDrone={(drone) =>
-              onNavigate("drones", null, { mode: "edit", droneId: drone.id })
-            }
+            onEditDrone={(drone) => onNavigate("drones", null, { mode: "edit", droneId: drone.id })}
             onDeleteDrone={setDeleteDroneId}
             onImportAIModel={() => setImportModelOpen(true)}
             onDeleteAIModel={setDeleteModelId}

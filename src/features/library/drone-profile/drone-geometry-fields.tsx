@@ -7,11 +7,7 @@ import { CheckboxRoot } from "skytrack-ui/checkbox";
 import { InputAdornment } from "skytrack-ui/input";
 import { Switch, SwitchThumb } from "skytrack-ui/switch";
 import { ChoiceButton, ChoiceGroup } from "skytrack-ui/choice-button";
-import {
-  NumberField,
-  NumberFieldGroup,
-  NumberFieldInput,
-} from "skytrack-ui/number-field";
+import { NumberField, NumberFieldGroup, NumberFieldInput } from "skytrack-ui/number-field";
 import {
   DRONE_GEOMETRY_FIELDS,
   validateDroneGeometry,
@@ -22,10 +18,7 @@ import {
   getDronePayloads,
 } from "@/domain/drone-geometry";
 import { TextField } from "./drone-profile-fields";
-import {
-  QUAD_DRONE_ARCHETYPES,
-  type QuadArchetypeId,
-} from "./quad-drone-archetypes";
+import { QUAD_DRONE_ARCHETYPES, type QuadArchetypeId } from "./quad-drone-archetypes";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "skytrack-ui/tabs";
 
 export type DroneProfileSource = "custom" | "class" | "catalog";
@@ -33,11 +26,7 @@ export type DroneSizeClass = "small" | "medium" | "large";
 
 const CATALOG_ARCHETYPES = QUAD_DRONE_ARCHETYPES;
 
-const SIZE_CLASS_OPTIONS: readonly DroneSizeClass[] = [
-  "small",
-  "medium",
-  "large",
-];
+const SIZE_CLASS_OPTIONS: readonly DroneSizeClass[] = ["small", "medium", "large"];
 
 const SIZE_CLASS_LABELS: Record<DroneSizeClass, string> = {
   small: "Small",
@@ -88,10 +77,7 @@ function GeometryField({
             aria-describedby={error ? `${id}-error` : undefined}
             className="w-full min-w-0 flex-1"
           />
-          <InputAdornment
-            position="end"
-            className="border-s border-input px-2 text-xs"
-          >
+          <InputAdornment position="end" className="border-s border-input px-2 text-xs">
             {unit}
           </InputAdornment>
         </NumberFieldGroup>
@@ -102,23 +88,6 @@ function GeometryField({
         </FieldError>
       )}
     </FieldRoot>
-  );
-}
-
-function GeometryCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card as="section">
-      <CardHeader>
-        <CardTitle as="h2">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
   );
 }
 
@@ -157,14 +126,7 @@ export function DroneGeometryFields({
     { title: "Body box", fields: ["bodyX", "bodyY", "bodyZ"] },
     {
       title: "Rotor hubs and motor",
-      fields: [
-        "hubX",
-        "hubY",
-        "rotorZ",
-        "propellerDiameter",
-        "maxRpm",
-        "thrustPerRotorN",
-      ],
+      fields: ["hubX", "hubY", "rotorZ", "propellerDiameter", "maxRpm", "thrustPerRotorN"],
     },
     {
       title: "Landing gear · two box skids",
@@ -174,338 +136,270 @@ export function DroneGeometryFields({
 
   return (
     <div className="flex flex-col gap-4">
-      <GeometryCard title="Profile">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {archetypeId !== undefined &&
-          profileSource !== undefined &&
-          onProfileSourceChange &&
-          onArchetypeChange ? (
-            <div className="flex min-w-0 flex-col gap-2 md:col-span-2">
-              <FieldRoot className="flex min-w-0 flex-col gap-2">
-                <FieldLabel id="drone-profile-source-label">Source</FieldLabel>
-                <Tabs
-                  value={profileSource}
-                  onValueChange={(next) =>
-                    onProfileSourceChange(String(next) as DroneProfileSource)
-                  }
-                  className="min-w-0 gap-2"
-                >
-                  <TabsList
-                    aria-labelledby="drone-profile-source-label"
-                    variant="filled"
-                    size="default"
-                    width="full"
+      <Card as="section">
+        <CardHeader>
+          <CardTitle>Profile</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {archetypeId !== undefined && profileSource !== undefined && onProfileSourceChange && onArchetypeChange ? (
+              <div className="flex min-w-0 flex-col gap-2 md:col-span-2">
+                <FieldRoot className="flex min-w-0 flex-col gap-2">
+                  <FieldLabel id="drone-profile-source-label">Source</FieldLabel>
+                  <Tabs
+                    value={profileSource}
+                    onValueChange={(next) => onProfileSourceChange(String(next) as DroneProfileSource)}
+                    className="min-w-0 gap-2"
                   >
-                    <TabsTab value="custom">Custom</TabsTab>
-                    <TabsTab value="class">Class</TabsTab>
-                    <TabsTab value="catalog">SkyTrack Catalog</TabsTab>
-                  </TabsList>
-                  <TabsPanel value="custom" />
-                  <TabsPanel value="class">
-                    <FieldRoot className="flex min-w-0 flex-col gap-1">
-                      {/* <FieldLabel id='drone-class-size-label'>
+                    <TabsList aria-labelledby="drone-profile-source-label" variant="filled" size="default" width="full">
+                      <TabsTab value="custom">Custom</TabsTab>
+                      <TabsTab value="class">Class</TabsTab>
+                      <TabsTab value="catalog">SkyTrack Catalog</TabsTab>
+                    </TabsList>
+                    <TabsPanel value="custom" />
+                    <TabsPanel value="class">
+                      <FieldRoot className="flex min-w-0 flex-col gap-1">
+                        {/* <FieldLabel id='drone-class-size-label'>
                         Class size
                       </FieldLabel> */}
-                      <ChoiceGroup
-                        aria-labelledby="drone-class-size-label"
-                        value={classSize ?? "large"}
-                        onValueChange={(next: unknown) => {
-                          const nextClass = String(next) as DroneSizeClass;
-                          onClassSizeChange?.(nextClass);
-                        }}
-                        className="flex flex-wrap gap-2"
-                      >
-                        {SIZE_CLASS_OPTIONS.map((sizeClass) => (
-                          <ChoiceButton
-                            key={sizeClass}
-                            value={sizeClass}
-                            aria-label={SIZE_CLASS_LABELS[sizeClass]}
-                            size="sm"
-                            selectedVariant="subtle"
-                            showCheckmark={false}
-                          >
-                            {SIZE_CLASS_LABELS[sizeClass]}
-                          </ChoiceButton>
-                        ))}
-                      </ChoiceGroup>
-                    </FieldRoot>
-                  </TabsPanel>
-                  <TabsPanel value="catalog">
-                    <FieldRoot className="flex min-w-0 flex-col gap-1">
-                      {/* <FieldLabel id='drone-catalog-profile-label'>
+                        <ChoiceGroup
+                          aria-labelledby="drone-class-size-label"
+                          value={classSize ?? "large"}
+                          onValueChange={(next: unknown) => {
+                            const nextClass = String(next) as DroneSizeClass;
+                            onClassSizeChange?.(nextClass);
+                          }}
+                          className="flex flex-wrap gap-2"
+                        >
+                          {SIZE_CLASS_OPTIONS.map((sizeClass) => (
+                            <ChoiceButton
+                              key={sizeClass}
+                              value={sizeClass}
+                              aria-label={SIZE_CLASS_LABELS[sizeClass]}
+                              size="sm"
+                              selectedVariant="subtle"
+                              showCheckmark={false}
+                            >
+                              {SIZE_CLASS_LABELS[sizeClass]}
+                            </ChoiceButton>
+                          ))}
+                        </ChoiceGroup>
+                      </FieldRoot>
+                    </TabsPanel>
+                    <TabsPanel value="catalog">
+                      <FieldRoot className="flex min-w-0 flex-col gap-1">
+                        {/* <FieldLabel id='drone-catalog-profile-label'>
                         Catalog profile
                       </FieldLabel> */}
-                      <ChoiceGroup
-                        aria-labelledby="drone-catalog-profile-label"
-                        value={
-                          CATALOG_ARCHETYPES.some(
-                            (item) => item.id === archetypeId,
-                          )
-                            ? archetypeId
-                            : ""
-                        }
-                        onValueChange={(next: unknown) =>
-                          onArchetypeChange(String(next) as QuadArchetypeId)
-                        }
-                        className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3"
-                      >
-                        {CATALOG_ARCHETYPES.map((archetype) => (
-                          <ChoiceButton
-                            key={archetype.id}
-                            value={archetype.id}
-                            aria-label={`${archetype.name}, ${
-                              archetype.frameSizeMm
-                            } mm frame, ${archetype.propDiameterIn.toFixed(
-                              1,
-                            )} inch props`}
-                            size="sm"
-                            selectedVariant="subtle"
-                            showCheckmark={false}
-                            className="h-auto min-h-16 w-full items-start justify-start whitespace-normal py-2 text-start"
-                          >
-                            <span className="flex min-w-0 flex-col items-start gap-1">
-                              <span>{archetype.name}</span>
-                              <span className="text-xs text-muted-foreground">
-                                {archetype.frameSizeMm} mm frame ·{" "}
-                                {archetype.propDiameterIn.toFixed(1)} in props
+                        <ChoiceGroup
+                          aria-labelledby="drone-catalog-profile-label"
+                          value={CATALOG_ARCHETYPES.some((item) => item.id === archetypeId) ? archetypeId : ""}
+                          onValueChange={(next: unknown) => onArchetypeChange(String(next) as QuadArchetypeId)}
+                          className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3"
+                        >
+                          {CATALOG_ARCHETYPES.map((archetype) => (
+                            <ChoiceButton
+                              key={archetype.id}
+                              value={archetype.id}
+                              aria-label={`${archetype.name}, ${
+                                archetype.frameSizeMm
+                              } mm frame, ${archetype.propDiameterIn.toFixed(1)} inch props`}
+                              size="sm"
+                              selectedVariant="subtle"
+                              showCheckmark={false}
+                              className="h-auto min-h-16 w-full items-start justify-start whitespace-normal py-2 text-start"
+                            >
+                              <span className="flex min-w-0 flex-col items-start gap-1">
+                                <span>{archetype.name}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {archetype.frameSizeMm} mm frame · {archetype.propDiameterIn.toFixed(1)} in props
+                                </span>
                               </span>
-                            </span>
-                          </ChoiceButton>
-                        ))}
-                      </ChoiceGroup>
-                    </FieldRoot>
-                  </TabsPanel>
-                </Tabs>
-              </FieldRoot>
-              {profileSource === "custom" && onImportProfile && (
-                <div className="flex flex-col items-start gap-1">
-                  <input
-                    ref={importInputRef}
-                    type="file"
-                    accept=".json,application/json"
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    className="hidden"
-                    onChange={async (event) => {
-                      const file = event.currentTarget.files?.[0];
-                      event.currentTarget.value = "";
-                      if (!file) return;
-                      setImportError("");
-                      setImportStatus("");
-                      try {
-                        await onImportProfile(file);
-                        setImportStatus(`Imported ${file.name}.`);
-                      } catch (cause) {
-                        setImportError(
-                          cause instanceof Error
-                            ? cause.message
-                            : "Profile could not be imported.",
-                        );
-                      }
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => importInputRef.current?.click()}
-                  >
-                    <PlusIcon aria-hidden="true" />
-                    Import profile
-                  </Button>
-                  {importError && (
-                    <p className="m-0 text-sm text-destructive" role="alert">
-                      {importError}
-                    </p>
-                  )}
-                  {importStatus && (
-                    <p
-                      className="m-0 text-sm text-muted-foreground"
-                      role="status"
-                    >
-                      {importStatus}
-                    </p>
-                  )}
-                </div>
-              )}
-              <p className="m-0 text-sm text-muted-foreground">
-                {profileSource === "custom"
-                  ? "Blank quadcopter loaded. Adjust its geometry below."
-                  : profileSource === "class"
-                    ? "Class size changes the specifications while keeping the Blank quadcopter preview."
-                    : "Choose a starting profile, then adjust its geometry below."}
-              </p>
-            </div>
-          ) : null}
-          <TextField
-            id="ms-drone-name"
-            label="Display name"
-            value={displayName}
-            onChange={(name) => onPatchProfile({ name })}
-            placeholder="e.g. My quad-X"
-          />
-          <div className="grid gap-4 md:col-span-1">
-            {/* <p className='m-0 text-muted-foreground'>
+                            </ChoiceButton>
+                          ))}
+                        </ChoiceGroup>
+                      </FieldRoot>
+                    </TabsPanel>
+                  </Tabs>
+                </FieldRoot>
+                {profileSource === "custom" && onImportProfile && (
+                  <div className="flex flex-col items-start gap-1">
+                    <input
+                      ref={importInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className="hidden"
+                      onChange={async (event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (!file) return;
+                        setImportError("");
+                        setImportStatus("");
+                        try {
+                          await onImportProfile(file);
+                          setImportStatus(`Imported ${file.name}.`);
+                        } catch (cause) {
+                          setImportError(cause instanceof Error ? cause.message : "Profile could not be imported.");
+                        }
+                      }}
+                    />
+                    <Button type="button" variant="outline" onClick={() => importInputRef.current?.click()}>
+                      <PlusIcon aria-hidden="true" />
+                      Import profile
+                    </Button>
+                    {importError && (
+                      <p className="m-0 text-sm text-destructive" role="alert">
+                        {importError}
+                      </p>
+                    )}
+                    {importStatus && (
+                      <p className="m-0 text-sm text-muted-foreground" role="status">
+                        {importStatus}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <p className="m-0 text-sm text-muted-foreground">
+                  {profileSource === "custom"
+                    ? "Blank quadcopter loaded. Adjust its geometry below."
+                    : profileSource === "class"
+                      ? "Class size changes the specifications while keeping the Blank quadcopter preview."
+                      : "Choose a starting profile, then adjust its geometry below."}
+                </p>
+              </div>
+            ) : null}
+            <TextField
+              id="ms-drone-name"
+              label="Display name"
+              value={displayName}
+              onChange={(name) => onPatchProfile({ name })}
+              placeholder="e.g. My quad-X"
+            />
+            <div className="grid gap-4 md:col-span-1">
+              {/* <p className='m-0 text-muted-foreground'>
               Geometry uses metres; mass uses kilograms; motor speed uses RPM.
             </p> */}
-            <GeometryField
-              id="geometry-base-mass"
-              label="Total mass incl. payloads"
-              value={droneGeometryMass(geometry)}
-              unit="kg"
-              step={0.1}
-              error={errors.baseMassKg}
-              onChange={(value) =>
-                onPatch({
-                  baseMassKg:
-                    value -
-                    getDronePayloads(geometry).reduce(
-                      (sum, payload) => sum + payload.massKg,
-                      0,
-                    ),
-                })
-              }
-            />
+              <GeometryField
+                id="geometry-base-mass"
+                label="Total mass incl. payloads"
+                value={droneGeometryMass(geometry)}
+                unit="kg"
+                step={0.1}
+                error={errors.baseMassKg}
+                onChange={(value) =>
+                  onPatch({
+                    baseMassKg: value - getDronePayloads(geometry).reduce((sum, payload) => sum + payload.massKg, 0),
+                  })
+                }
+              />
+            </div>
           </div>
-        </div>
-      </GeometryCard>
+        </CardContent>
+      </Card>
       {groups.map((group) => (
-        <GeometryCard key={group.title} title={group.title}>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {group.fields.map((key) => {
-              const meta = DRONE_GEOMETRY_FIELDS[key];
-              return (
-                <GeometryField
-                  key={key}
-                  id={`geometry-${key}`}
-                  label={meta.label}
-                  value={geometry[key]}
-                  unit={meta.unit}
-                  step={meta.step}
-                  error={
-                    errors[key] ??
-                    (key === "rotorZ" ? errors.rotorClearance : undefined)
-                  }
-                  onChange={(value) => onPatch({ [key]: value })}
-                />
-              );
-            })}
-          </div>
-          {group.title === "Rotor hubs and motor" && (
-            <section
-              aria-labelledby="geometry-advanced-motor-title"
-              className="mt-4 grid gap-4 rounded-(--radius) bg-muted p-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="text-base font-medium text-foreground">
-                  Advanced motor / propeller
+        <Card key={group.title} as="section">
+          <CardHeader>
+            <CardTitle>{group.title}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {group.fields.map((key) => {
+                const meta = DRONE_GEOMETRY_FIELDS[key];
+                return (
+                  <GeometryField
+                    key={key}
+                    id={`geometry-${key}`}
+                    label={meta.label}
+                    value={geometry[key]}
+                    unit={meta.unit}
+                    step={meta.step}
+                    error={errors[key] ?? (key === "rotorZ" ? errors.rotorClearance : undefined)}
+                    onChange={(value) => onPatch({ [key]: value })}
+                  />
+                );
+              })}
+            </div>
+            {group.title === "Rotor hubs and motor" && (
+              <section
+                aria-labelledby="geometry-advanced-motor-title"
+                className="mt-4 grid gap-4 rounded-(--radius) bg-card-nested p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="text-base font-medium text-foreground">Advanced motor / propeller</div>
+                  <Switch
+                    checked={advancedSettingsOpen}
+                    onCheckedChange={(checked) => {
+                      setAdvancedSettingsOpen(checked);
+                      if (checked && geometry.advancedMotor == null) {
+                        onPatch({ advancedMotor: { ...DEFAULT_ADVANCED_MOTOR } });
+                      }
+                    }}
+                    aria-label="Show advanced motor and propeller settings"
+                  >
+                    <SwitchThumb />
+                  </Switch>
                 </div>
-                <Switch
-                  checked={advancedSettingsOpen}
-                  onCheckedChange={(checked) => {
-                    setAdvancedSettingsOpen(checked);
-                    if (checked && geometry.advancedMotor == null) {
-                      onPatch({ advancedMotor: { ...DEFAULT_ADVANCED_MOTOR } });
-                    }
-                  }}
-                  aria-label="Show advanced motor and propeller settings"
-                >
-                  <SwitchThumb />
-                </Switch>
-              </div>
-              {advancedSettingsOpen && (
-                <div className="grid gap-4">
-                  <FieldRoot className="flex flex-row items-center gap-2">
-                    <FieldLabel className="flex items-center gap-2 font-normal">
-                      <CheckboxRoot
-                        checked={Boolean(geometry.advancedMotor?.enabled)}
-                        onCheckedChange={(checked) =>
-                          onPatch({
-                            advancedMotor: {
-                              ...(geometry.advancedMotor ??
-                                DEFAULT_ADVANCED_MOTOR),
-                              enabled: checked === true,
-                            },
-                          })
-                        }
-                      />
-                      Use component masses and rotor inertia
-                    </FieldLabel>
-                  </FieldRoot>
-                  {geometry.advancedMotor?.enabled && (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                      {(
-                        [
+                {advancedSettingsOpen && (
+                  <div className="grid gap-4">
+                    <FieldRoot className="flex flex-row items-center gap-2">
+                      <FieldLabel className="flex items-center gap-2 font-normal">
+                        <CheckboxRoot
+                          checked={Boolean(geometry.advancedMotor?.enabled)}
+                          onCheckedChange={(checked) =>
+                            onPatch({
+                              advancedMotor: {
+                                ...(geometry.advancedMotor ?? DEFAULT_ADVANCED_MOTOR),
+                                enabled: checked === true,
+                              },
+                            })
+                          }
+                        />
+                        Use component masses and rotor inertia
+                      </FieldLabel>
+                    </FieldRoot>
+                    {geometry.advancedMotor?.enabled && (
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                        {(
                           [
-                            "fixedMotorMassKg",
-                            "Fixed motor mass / rotor",
-                            "kg",
-                            0.001,
-                          ],
-                          [
-                            "rotatingMassKg",
-                            "Rotating mass / rotor",
-                            "kg",
-                            0.001,
-                          ],
-                          [
-                            "rotorInertiaKgM2",
-                            "Rotor inertia Jr",
-                            "kg·m²",
-                            0.000001,
-                          ],
-                          [
-                            "motorSpinUpS",
-                            "Motor spin-up time constant",
-                            "s",
-                            0.001,
-                          ],
-                          [
-                            "motorSpinDownS",
-                            "Motor spin-down time constant",
-                            "s",
-                            0.001,
-                          ],
-                          [
-                            "reactionTorquePerThrust",
-                            "Reaction torque / thrust",
-                            "m",
-                            0.01,
-                          ],
-                        ] as const
-                      ).map(([key, label, unit, step]) => {
-                        const value = geometry.advancedMotor?.[key] ?? 0;
-                        return (
-                          <GeometryField
-                            key={key}
-                            id={`geometry-advanced-${key}`}
-                            label={label}
-                            value={value}
-                            unit={unit}
-                            step={step}
-                            error={
-                              !Number.isFinite(value) || value < 0
-                                ? errors.advancedMotor
-                                : undefined
-                            }
-                            onChange={(nextValue) =>
-                              onPatch({
-                                advancedMotor: {
-                                  ...(geometry.advancedMotor ??
-                                    DEFAULT_ADVANCED_MOTOR),
-                                  [key]: nextValue,
-                                },
-                              })
-                            }
-                          />
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          )}
-        </GeometryCard>
+                            ["fixedMotorMassKg", "Fixed motor mass / rotor", "kg", 0.001],
+                            ["rotatingMassKg", "Rotating mass / rotor", "kg", 0.001],
+                            ["rotorInertiaKgM2", "Rotor inertia Jr", "kg·m²", 0.000001],
+                            ["motorSpinUpS", "Motor spin-up time constant", "s", 0.001],
+                            ["motorSpinDownS", "Motor spin-down time constant", "s", 0.001],
+                            ["reactionTorquePerThrust", "Reaction torque / thrust", "m", 0.01],
+                          ] as const
+                        ).map(([key, label, unit, step]) => {
+                          const value = geometry.advancedMotor?.[key] ?? 0;
+                          return (
+                            <GeometryField
+                              key={key}
+                              id={`geometry-advanced-${key}`}
+                              label={label}
+                              value={value}
+                              unit={unit}
+                              step={step}
+                              error={!Number.isFinite(value) || value < 0 ? errors.advancedMotor : undefined}
+                              onChange={(nextValue) =>
+                                onPatch({
+                                  advancedMotor: {
+                                    ...(geometry.advancedMotor ?? DEFAULT_ADVANCED_MOTOR),
+                                    [key]: nextValue,
+                                  },
+                                })
+                              }
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+          </CardContent>
+        </Card>
       ))}
     </div>
   );
@@ -522,108 +416,90 @@ export function DronePayloadFields({
   errors: ReturnType<typeof validateDroneGeometry>;
   onAddPayload: () => void;
   onRemovePayload: (index: number) => void;
-  onPatchPayload: (
-    index: number,
-    patch: Partial<NonNullable<DroneGeometry["payload"]>>,
-  ) => void;
+  onPatchPayload: (index: number, patch: Partial<NonNullable<DroneGeometry["payload"]>>) => void;
 }) {
   const payloads = getDronePayloads(geometry);
   return (
     <div className="flex flex-col gap-4">
-      <GeometryCard title="Payloads">
-        {payloads.length > 0 ? (
-          <div className="grid gap-6">
-            <p className="m-0 text-muted-foreground text-sm">
-              Payload mass is included in total mass. Positions are measured
-              from the unloaded body centre.
-            </p>
-            {payloads.map((payload, index) => (
-              <section
-                key={payload.id ?? `payload-${index}`}
-                className="grid gap-4 p-4 bg-muted rounded-(--radius)"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="text-base font-medium text-foreground">
-                    {payload.name?.trim() || `Payload ${index + 1}`}
+      <Card as="section">
+        <CardHeader>
+          <CardTitle>Payloads</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {payloads.length > 0 ? (
+            <div className="grid gap-6">
+              <p className="m-0 text-muted-foreground text-sm">
+                Payload mass is included in total mass. Positions are measured from the unloaded body centre.
+              </p>
+              {payloads.map((payload, index) => (
+                <section
+                  key={payload.id ?? `payload-${index}`}
+                  className="grid gap-4 p-4 bg-card-nested rounded-(--radius)"
+                >
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="text-base font-medium text-foreground">
+                      {payload.name?.trim() || `Payload ${index + 1}`}
+                    </div>
+                    <Button type="button" variant="outline" size="icon-sm" onClick={() => onRemovePayload(index)}>
+                      <TrashIcon />
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => onRemovePayload(index)}
-                  >
-                    <TrashIcon />
-                  </Button>
-                </div>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <TextField
-                    label="Name"
-                    value={payload.name ?? `Payload ${index + 1}`}
-                    onChange={(name) => onPatchPayload(index, { name })}
-                    placeholder={`Payload ${index + 1}`}
-                  />
-                  <TextField
-                    label="Description"
-                    value={payload.description ?? ""}
-                    onChange={(description) =>
-                      onPatchPayload(index, { description })
-                    }
-                    placeholder="e.g. Downward camera, spray tank"
-                  />
-                </div>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {(
-                    [
-                      "massKg",
-                      "boxX",
-                      "boxY",
-                      "boxZ",
-                      "positionX",
-                      "positionY",
-                      "positionZ",
-                    ] as Exclude<
-                      DronePayloadGeometryKey,
-                      "id" | "name" | "description"
-                    >[]
-                  ).map((key) => {
-                    const meta =
-                      key === "massKg"
-                        ? { label: "Payload mass", unit: "kg", step: 0.1 }
-                        : {
-                            label: key
-                              .replace(/([A-Z])/g, " $1")
-                              .replace(/^./, (char) => char.toUpperCase()),
-                            unit: "m",
-                            step: 0.01,
-                          };
-                    return (
-                      <GeometryField
-                        key={key}
-                        id={`geometry-payload-${index}-${key}`}
-                        label={meta.label}
-                        value={payload[key]}
-                        unit={meta.unit}
-                        step={meta.step}
-                        error={errors[`payload.${index}.${key}`]}
-                        onChange={(value) =>
-                          onPatchPayload(index, { [key]: value })
-                        }
-                      />
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <TextField
+                      label="Name"
+                      value={payload.name ?? `Payload ${index + 1}`}
+                      onChange={(name) => onPatchPayload(index, { name })}
+                      placeholder={`Payload ${index + 1}`}
+                    />
+                    <TextField
+                      label="Description"
+                      value={payload.description ?? ""}
+                      onChange={(description) => onPatchPayload(index, { description })}
+                      placeholder="e.g. Downward camera, spray tank"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {(
+                      ["massKg", "boxX", "boxY", "boxZ", "positionX", "positionY", "positionZ"] as Exclude<
+                        DronePayloadGeometryKey,
+                        "id" | "name" | "description"
+                      >[]
+                    ).map((key) => {
+                      const meta =
+                        key === "massKg"
+                          ? { label: "Payload mass", unit: "kg", step: 0.1 }
+                          : {
+                              label: key.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase()),
+                              unit: "m",
+                              step: 0.01,
+                            };
+                      return (
+                        <GeometryField
+                          key={key}
+                          id={`geometry-payload-${index}-${key}`}
+                          label={meta.label}
+                          value={payload[key]}
+                          unit={meta.unit}
+                          step={meta.step}
+                          error={errors[`payload.${index}.${key}`]}
+                          onChange={(value) => onPatchPayload(index, { [key]: value })}
+                        />
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+              <Button type="button" variant="outline" onClick={onAddPayload}>
+                <PlusIcon aria-hidden="true" /> Add fixed payload (+0.2 kg total)
+              </Button>
+            </div>
+          ) : (
             <Button type="button" variant="outline" onClick={onAddPayload}>
               <PlusIcon aria-hidden="true" /> Add fixed payload (+0.2 kg total)
             </Button>
-          </div>
-        ) : (
-          <Button type="button" variant="outline" onClick={onAddPayload}>
-            <PlusIcon aria-hidden="true" /> Add fixed payload (+0.2 kg total)
-          </Button>
-        )}
-      </GeometryCard>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

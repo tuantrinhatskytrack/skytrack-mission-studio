@@ -94,7 +94,7 @@ export default function StudioSceneViewport({
     <div
       className={[
         `ms-scene-wrap${drawing && stageIsDesign ? " has-alt-ruler" : ""}${editModeActive ? " is-editing-mode" : ""}`,
-        "[@media_(max-width:_61.25rem)]:grow-0 shrink-0 basis-105 relative flex-[1_1_auto] min-h-0 bg-(--background)",
+        "[@media_(max-width:_61.25rem)]:grow-0 shrink-0 basis-105 relative flex-[1_1_auto] min-h-0 bg-background",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -142,18 +142,10 @@ export default function StudioSceneViewport({
         />
       ) : null}
       {simActive && lidarOn && plan ? (
-        <LidarPreview
-          plan={plan}
-          clockRef={simClockRef}
-          reducedMotion={reducedMotion}
-        />
+        <LidarPreview plan={plan} clockRef={simClockRef} reducedMotion={reducedMotion} />
       ) : null}
       {drawing && stageIsDesign && !toolIsArea ? (
-        <DrawingAltitudeRuler
-          value={drawingAltM}
-          onCommit={onDrawingAltitudeCommit}
-          onAnnounce={onAnnounce}
-        />
+        <DrawingAltitudeRuler value={drawingAltM} onCommit={onDrawingAltitudeCommit} onAnnounce={onAnnounce} />
       ) : null}
       <StudioMapControls
         worldType={mission.worldType}

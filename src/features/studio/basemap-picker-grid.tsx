@@ -27,10 +27,7 @@ export function BasemapPickerGrid({
     <>
       {groups.map((group) => (
         <div key={group.label}>
-          <p
-            className="text-sm font-medium mb-2"
-            data-testid="ms-basemap-group-label"
-          >
+          <p className="text-sm font-medium mb-2" data-testid="ms-basemap-group-label">
             {group.label}
           </p>
           <div className="grid grid-cols-2 gap-2" data-testid="ms-basemap-grid">
@@ -48,7 +45,7 @@ export function BasemapPickerGrid({
                   onClick={() => onChange(id)}
                 >
                   <span
-                    className="relative block w-full h-13 overflow-hidden border border-border rounded-(--radius) bg-(--muted) [&_img]:block [&_img]:w-full [&_img]:h-full [&_img]:object-cover"
+                    className="relative block w-full h-13 overflow-hidden border border-border rounded-(--radius) bg-muted [&_img]:block [&_img]:w-full [&_img]:h-full [&_img]:object-cover"
                     data-testid="ms-basemap-thumb"
                   >
                     <img

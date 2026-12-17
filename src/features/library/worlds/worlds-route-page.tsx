@@ -6,15 +6,11 @@ import { Button } from "skytrack-ui/button";
 import { Alert, AlertDescription, AlertTitle } from "skytrack-ui/alert";
 import { Search } from "skytrack-ui/search";
 import { Tabs, TabsList, TabsTab } from "skytrack-ui/tabs";
-import {
-  Meter,
-  MeterIndicator,
-  MeterLabel,
-  MeterTrack,
-  MeterValue,
-} from "skytrack-ui/meter";
-import type { WorkspaceWorldRecord } from "../database/workspace-resources-store";
-import type { WorldRouteView } from "../router";
+import { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "skytrack-ui/meter";
+import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
+import type { LibProject } from "@/features/library/database/store";
+import type { WorldRouteView } from "@/features/library/router";
+import type { WorkbenchTopBarAccount } from "@/ui/layout/workbench-chrome";
 import {
   SHARED_WORKSPACE_WORLDS,
   buildWorldFallbackSdfDownload,
@@ -22,36 +18,32 @@ import {
   duplicateSharedWorldRecord,
   resolveWorldDetails,
   worldsForLibraryTab,
-} from "../database/world-management-store";
+} from "@/features/library/database/world-management-store";
 import { formatWorldBytes } from "@/shared/file-size";
 import { WorldsRouteDialogs } from "./worlds-route-dialogs";
 import { WorldRouteDestination } from "./world-route-destination";
 import { WorldLibraryPageHeader } from "./world-library-page-header";
-import { WorldThumbnail } from "../cards/world-thumbnail";
-import { LibraryCardFrame } from "../cards/library-presentation.tsx";
+import { WorldThumbnail } from "@/features/library/cards/world-thumbnail";
+import { LibraryCardFrame } from "@/features/library/cards/library-presentation.tsx";
 import { getWorldCardActions } from "./world-card-actions";
 import { WorldsEmptyState } from "./worlds-empty-state";
-import {
-  DEV_SCENARIO_IDS,
-  useDevRouteScenarioEnabled,
-  useDevScenarioEnabled,
-} from "@/shared/dev-scenario-state";
-import { loadWorldGlbAssetBlob } from "../database/world-glb-assets";
+import { DEV_SCENARIO_IDS, useDevRouteScenarioEnabled, useDevScenarioEnabled } from "@/shared/dev-scenario-state";
+import { loadWorldGlbAssetBlob } from "@/features/library/database/world-glb-assets";
 
-type Navigate = (
-  section: "worlds",
-  projectId: null,
-  droneEditor?: undefined,
-  worldView?: WorldRouteView,
-) => void;
+type Navigate = (section: "worlds", projectId: null, droneEditor?: undefined, worldView?: WorldRouteView) => void;
 export function WorldsRoutePage({
   worldView,
   workspaceName,
   workspaceId,
   currentUserName,
+  projects,
   worlds,
+  account,
   persistWorld,
   removeWorld,
+  onDeleteWorldDirect,
+  onOpenMission,
+  onOpenProject,
   onAnnounce,
   onNavigate,
 }: {
@@ -59,12 +51,14 @@ export function WorldsRoutePage({
   workspaceName: string;
   workspaceId: string;
   currentUserName: string;
+  projects: LibProject[];
   worlds: WorkspaceWorldRecord[];
-  persistWorld: (
-    world: WorkspaceWorldRecord,
-    mode: "create" | "edit",
-  ) => boolean;
+  account?: WorkbenchTopBarAccount;
+  persistWorld: (world: WorkspaceWorldRecord, mode: "create" | "edit") => boolean;
   removeWorld: (id: string) => void;
+  onDeleteWorldDirect?: (id: string) => boolean | void;
+  onOpenMission?: (projectId: string, projectName: string, missionId: string) => void;
+  onOpenProject?: (projectId: string) => void;
   onAnnounce: (message: string) => void;
   onNavigate: Navigate;
 }) {
@@ -72,37 +66,37 @@ export function WorldsRoutePage({
   const [query, setQuery] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [reconstructOpen, setReconstructOpen] = useState(false);
-  const [cancelWorld, setCancelWorld] = useState<WorkspaceWorldRecord | null>(
-    null,
-  );
-  const libraryEmptyStateEnabled = useDevScenarioEnabled(
-    DEV_SCENARIO_IDS.libraryEmptyState,
-  );
-  const routeNoSearchResultsScenario = useDevRouteScenarioEnabled(
-    DEV_SCENARIO_IDS.worldsNoSearchResults,
-  );
-  const noSearchResultsScenario =
-    libraryEmptyStateEnabled && routeNoSearchResultsScenario;
-  const libraryWorldsEmpty =
-    libraryEmptyStateEnabled && !noSearchResultsScenario;
+  const [cancelWorld, setCancelWorld] = useState<WorkspaceWorldRecord | null>(null);
+  const libraryEmptyStateEnabled = useDevScenarioEnabled(DEV_SCENARIO_IDS.libraryEmptyState);
+  const routeNoSearchResultsScenario = useDevRouteScenarioEnabled(DEV_SCENARIO_IDS.worldsNoSearchResults);
+  const noSearchResultsScenario = libraryEmptyStateEnabled && routeNoSearchResultsScenario;
+  const libraryWorldsEmpty = libraryEmptyStateEnabled && !noSearchResultsScenario;
   const effectiveQuery = noSearchResultsScenario ? "No matching worlds" : query;
   const badSpawn = useDevRouteScenarioEnabled("world-edit-bad-spawn");
-  const sharedWorlds = libraryWorldsEmpty
-    ? []
-    : worldsForLibraryTab(worlds, "shared");
+  const sharedWorlds = libraryWorldsEmpty ? [] : worldsForLibraryTab(worlds, "shared");
   const activeWorld = worldView
     ? (worlds.find((world) => world.id === worldView.worldId) ??
       SHARED_WORKSPACE_WORLDS.find((world) => world.id === worldView.worldId) ??
       null)
     : null;
+  const missionUses = activeWorld
+    ? projects.flatMap((project) =>
+        project.missions
+          .filter(
+            (mission) =>
+              mission.worldId === activeWorld.id ||
+              mission.world === activeWorld.name ||
+              mission.world === activeWorld.location,
+          )
+          .map((mission) => ({ id: mission.id, name: mission.name, project: project.name, projectId: project.id })),
+      )
+    : [];
   const normalized = worlds.map(resolveWorldDetails);
   const list = libraryWorldsEmpty ? [] : worldsForLibraryTab(worlds, tab);
   const filtered = useMemo(
     () =>
       list.filter((world) =>
-        `${world.name} ${world.worldCode}`
-          .toLowerCase()
-          .includes(effectiveQuery.trim().toLowerCase()),
+        `${world.name} ${world.worldCode}`.toLowerCase().includes(effectiveQuery.trim().toLowerCase()),
       ),
     [effectiveQuery, list],
   );
@@ -122,9 +116,7 @@ export function WorldsRoutePage({
     const url = URL.createObjectURL(assetBlob ?? fallback!.blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = assetBlob
-      ? (world.glbFileName ?? "world.glb")
-      : fallback!.filename;
+    anchor.download = assetBlob ? (world.glbFileName ?? "world.glb") : fallback!.filename;
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -135,34 +127,30 @@ export function WorldsRoutePage({
         worlds={worlds}
         workspaceId={workspaceId}
         currentUserName={currentUserName}
+        missions={missionUses}
+        account={account}
         persistWorld={persistWorld}
+        onDeleteWorld={onDeleteWorldDirect ?? removeWorld}
+        onOpenMission={
+          onOpenMission ? (mission) => onOpenMission(mission.projectId, mission.project, mission.id) : undefined
+        }
+        onOpenProject={onOpenProject}
         onNavigate={routeTo}
         onBackToLibrary={() => onNavigate("worlds", null)}
         badSpawn={badSpawn}
-        shared={
-          tab === "shared" ||
-          !worlds.some((world) => world.id === worldView.worldId)
-        }
+        shared={tab === "shared" || !worlds.some((world) => world.id === worldView.worldId)}
       />
     );
-  const running = worlds.filter(
-    (world) => world.reconstructionJob?.status === "running",
-  );
+  const running = worlds.filter((world) => world.reconstructionJob?.status === "running");
   return (
-    <div
-      className="flex flex-col gap-4"
-      aria-label={`${workspaceName} World Library`}
-    >
+    <div className="flex flex-col gap-4" aria-label={`${workspaceName} World Library`}>
       <div className="sticky top-0 z-20 flex flex-col gap-0 bg-background">
         <Tabs
           className="w-full max-w-none gap-0"
           value={tab}
           onValueChange={(value) => setTab(value as "mine" | "shared")}
         >
-          <WorldLibraryPageHeader
-            onReconstruct={() => setReconstructOpen(true)}
-            onImport={() => setImportOpen(true)}
-          >
+          <WorldLibraryPageHeader onReconstruct={() => setReconstructOpen(true)} onImport={() => setImportOpen(true)}>
             <TabsList aria-label="World ownership" className="border-b-0">
               <TabsTab value="mine">My worlds ({normalized.length})</TabsTab>
               <TabsTab value="shared">Shared ({sharedWorlds.length})</TabsTab>
@@ -174,31 +162,18 @@ export function WorldsRoutePage({
             className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-b-border bg-card px-6 py-4"
             aria-label="World storage"
           >
-            {/* <div>
-          <strong>Local storage</strong>
-          <p className="m-0 text-sm text-muted-foreground">
-            {formatWorldBytes(storage.localBytes)} on this computer
-          </p>
-        </div> */}
             <Meter
               className="min-w-0 flex-1 basis-64"
               value={storage.cloudPercent}
-              aria-valuetext={`${formatWorldBytes(
-                storage.cloudBytes,
-              )} of 10 GB used`}
+              aria-valuetext={`${formatWorldBytes(storage.cloudBytes)} of 10 GB used`}
             >
               <MeterLabel>Cloud storage</MeterLabel>
-              <MeterValue>
-                {() => `${formatWorldBytes(storage.cloudBytes)} of 10 GB used`}
-              </MeterValue>
+              <MeterValue>{() => `${formatWorldBytes(storage.cloudBytes)} of 10 GB used`}</MeterValue>
               <MeterTrack>
                 <MeterIndicator />
               </MeterTrack>
             </Meter>
-            <Separator
-              orientation="vertical"
-              className="mx-0.5 h-auto self-stretch"
-            />
+            <Separator orientation="vertical" className="mx-0.5 h-auto self-stretch" />
             <Button variant="outline" size="sm" className="shrink-0">
               <ArrowCircleUpIcon />
               Upgrade
@@ -220,8 +195,8 @@ export function WorldsRoutePage({
         <Alert className="mx-6">
           <AlertTitle>World reconstruction in progress</AlertTitle>
           <AlertDescription>
-            {running.map((world) => world.name).join(", ")}{" "}
-            {running.length === 1 ? "is" : "are"} processing in SkyTrack Cloud.
+            {running.map((world) => world.name).join(", ")} {running.length === 1 ? "is" : "are"} processing in SkyTrack
+            Cloud.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -250,13 +225,11 @@ export function WorldsRoutePage({
                         status: "running",
                         overallProgress: 0,
                         errorMessage: undefined,
-                        stages: world.reconstructionJob.stages.map(
-                          (stage, index) => ({
-                            ...stage,
-                            progress: 0,
-                            status: index === 0 ? "running" : "pending",
-                          }),
-                        ),
+                        stages: world.reconstructionJob.stages.map((stage, index) => ({
+                          ...stage,
+                          progress: 0,
+                          status: index === 0 ? "running" : "pending",
+                        })),
                       }
                     : undefined,
                 }),
@@ -325,36 +298,25 @@ export function WorldsRoutePage({
                     onPreview={processing || failed ? onProgress : onOpen}
                   />
                 }
-                title={<strong className="truncate">{world.name}</strong>}
-                titleAside={<Badge count={lane} variant="subtle" size="sm" />}
+                title={<div className="truncate">{world.name}</div>}
+                titleAside={<Badge count={lane} variant="subtle" />}
                 metadataClassName="ms-lib-card-metadata flex flex-col gap-1 text-xs text-muted-foreground"
                 metadata={
                   <>
                     <span className="flex items-center justify-between text-xs text-muted-foreground">
                       <code>{world.worldCode}</code>
                       <span>
-                        {processing
-                          ? `${world.reconstructionJob?.overallProgress ?? 0}%`
-                          : formatWorldBytes(size)}
+                        {processing ? `${world.reconstructionJob?.overallProgress ?? 0}%` : formatWorldBytes(size)}
                       </span>
                     </span>
                     <span className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>{world.weight} weight</span>
                       <span className="flex items-center gap-1">
-                        {world.sharedToWorkspace ? (
-                          <Badge count="Shared" status="success" size="sm" />
-                        ) : null}
+                        {world.sharedToWorkspace ? <Badge count="Shared" status="success" /> : null}
                         <Badge
                           count={sync}
-                          status={
-                            failed
-                              ? "error"
-                              : processing
-                                ? "processing"
-                                : "default"
-                          }
+                          status={failed ? "error" : processing ? "processing" : "default"}
                           variant="subtle"
-                          size="sm"
                         />
                       </span>
                     </span>

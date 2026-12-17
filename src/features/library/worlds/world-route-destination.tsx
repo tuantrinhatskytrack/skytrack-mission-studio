@@ -1,20 +1,26 @@
 import { useState } from "react";
-import type { WorkspaceWorldRecord } from "../database/workspace-resources-store";
-import type { WorldRouteView } from "../router";
+import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
+import type { WorldRouteView } from "@/features/library/router";
+import type { WorkbenchTopBarAccount } from "@/ui/layout/workbench-chrome";
 import {
   SHARED_WORKSPACE_WORLDS,
   duplicateSharedWorldRecord,
-} from "../database/world-management-store";
+} from "@/features/library/database/world-management-store";
 import { WorldReconstructProgressPage } from "./world-reconstruct-progress-page";
 import { WorldDetailPage } from "./world-detail-page";
-import { WorldEditPage } from "./world-edit-page";
+import { WorldCalibrationWorkspace, type WorldMissionUse } from "./world-calibration-workspace";
 
 export function WorldRouteDestination({
   worldView,
   worlds,
   workspaceId,
   currentUserName,
+  missions,
+  account,
   persistWorld,
+  onDeleteWorld,
+  onOpenMission,
+  onOpenProject,
   onNavigate,
   onBackToLibrary,
   badSpawn,
@@ -24,10 +30,12 @@ export function WorldRouteDestination({
   worlds: WorkspaceWorldRecord[];
   workspaceId: string;
   currentUserName: string;
-  persistWorld: (
-    world: WorkspaceWorldRecord,
-    mode: "create" | "edit",
-  ) => boolean;
+  missions: WorldMissionUse[];
+  account?: WorkbenchTopBarAccount;
+  persistWorld: (world: WorkspaceWorldRecord, mode: "create" | "edit") => boolean;
+  onDeleteWorld?: (worldId: string) => boolean | void;
+  onOpenMission?: (mission: WorldMissionUse) => void;
+  onOpenProject?: (projectId: string) => void;
   onNavigate: (worldId: string, mode: WorldRouteView["mode"]) => void;
   onBackToLibrary: () => void;
   badSpawn: boolean;
@@ -48,28 +56,22 @@ export function WorldRouteDestination({
       <WorldReconstructProgressPage
         world={activeWorld}
         onSave={update}
-        onNavigate={(mode) =>
-          mode === "library"
-            ? onBackToLibrary()
-            : onNavigate(activeWorld.id, mode)
-        }
+        onNavigate={(mode) => (mode === "library" ? onBackToLibrary() : onNavigate(activeWorld.id, mode))}
       />
     );
   }
 
-  if (worldView.mode === "detail") {
+  if (shared) {
     return (
       <WorldDetailPage
         world={activeWorld}
         worlds={worlds}
         shared={shared}
+        account={account}
         persist={update}
         onNavigate={(mode) => {
           if (mode === "library") onBackToLibrary();
-          else {
-            setSelectedRevision(undefined);
-            onNavigate(activeWorld.id, "edit");
-          }
+          else onNavigate(activeWorld.id, "edit");
         }}
         onOpenRevision={(revision) => {
           setSelectedRevision(revision);
@@ -89,18 +91,31 @@ export function WorldRouteDestination({
   }
 
   return (
-    <WorldEditPage
+    <WorldCalibrationWorkspace
       world={activeWorld}
+      worlds={worlds}
+      missions={missions}
+      account={account}
       key={`${activeWorld.id}:${selectedRevision ?? "active"}`}
       persist={(next) => persistWorld(next, "edit")}
-      initialStep={worldView.step}
+      onDeleteWorld={onDeleteWorld}
+      onOpenMission={onOpenMission}
+      onOpenProject={onOpenProject}
+      initialStep={
+        worldView.mode === "detail"
+          ? "overview"
+          : worldView.step === "preview"
+            ? "overview"
+            : (worldView.step ?? "ground")
+      }
       revision={selectedRevision}
       badSpawn={badSpawn}
-      onNavigate={(mode) =>
-        mode === "library"
-          ? onBackToLibrary()
-          : onNavigate(activeWorld.id, "detail")
-      }
+      onBackToLibrary={onBackToLibrary}
+      onSaved={() => setSelectedRevision(undefined)}
+      onOpenRevision={(revision) => {
+        setSelectedRevision(revision);
+        onNavigate(activeWorld.id, "edit");
+      }}
     />
   );
 }

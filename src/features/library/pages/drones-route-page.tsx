@@ -1,7 +1,7 @@
 import type { WorkspaceDroneProfile } from "@/features/library/database/drone-store";
 import type { LibraryResourceEditor } from "@/features/library/workspace/use-library-resource-editors";
 import { DronesPage } from "./drones-page";
-import DroneProfileEditorPage from "../drone-profile/drone-profile-editor-page";
+import DroneProfileEditorPage from "@/features/library/drone-profile/drone-profile-editor-page";
 
 export function DronesRoutePage({
   workspaceName,
@@ -25,14 +25,7 @@ export function DronesRoutePage({
   onSave: (profile: WorkspaceDroneProfile) => void;
 }) {
   if (editor) {
-    return (
-      <DroneProfileEditorPage
-        mode={editor.mode}
-        profile={editor.profile}
-        onCancel={onCancel}
-        onSave={onSave}
-      />
-    );
+    return <DroneProfileEditorPage mode={editor.mode} profile={editor.profile} onCancel={onCancel} onSave={onSave} />;
   }
 
   return (

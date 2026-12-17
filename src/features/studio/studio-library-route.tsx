@@ -1,7 +1,5 @@
-import StudioLibrary, {
-  type LibraryEntry,
-  type LibrarySection,
-} from "@/features/library/library";
+import StudioLibrary from "@/features/library/library";
+import type { LibraryEntry, LibrarySection } from "@/features/library/library-types";
 import type { WorldRouteView } from "@/features/library/router";
 
 export interface StudioLibraryRouteProps {
@@ -9,8 +7,7 @@ export interface StudioLibraryRouteProps {
   section: LibrarySection;
   workspaceSlug?: string;
   projectId: string | null;
-  droneEditorRoute:
-    { mode: "create" } | { mode: "edit"; droneId: string } | null;
+  droneEditorRoute: { mode: "create" } | { mode: "edit"; droneId: string } | null;
   templateId: string | null;
   sharedMissionId: string | null;
   sharedProjectId: string | null;
@@ -48,7 +45,7 @@ export default function StudioLibraryRoute({
 }: StudioLibraryRouteProps) {
   return (
     <div
-      className="ms-root flex flex-col h-[calc(100dvh-3.125rem)] min-h-140 bg-(--background) text-foreground text-sm [@media_(max-width:_61.25rem)]:h-auto [@media_(max-width:_61.25rem)]:min-h-0"
+      className="ms-root flex flex-col h-[calc(100dvh-3.125rem)] min-h-140 bg-background text-foreground text-sm [@media_(max-width:_61.25rem)]:h-auto [@media_(max-width:_61.25rem)]:min-h-0"
       data-testid="ms-root"
     >
       <StudioLibrary

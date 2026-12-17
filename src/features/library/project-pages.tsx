@@ -1,48 +1,23 @@
-import {
-  FolderOpenIcon,
-  DotsThreeVerticalIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyMedia,
-  EmptyTitle,
-} from "skytrack-ui/empty";
+import { FolderOpenIcon, DotsThreeVerticalIcon, PlusIcon } from "@phosphor-icons/react";
+import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from "skytrack-ui/empty";
 import { Button } from "skytrack-ui/button";
 import { PageHeader } from "skytrack-ui/page-header";
-import {
-  Menu,
-  MenuItem,
-  MenuPopup,
-  MenuPortal,
-  MenuPositioner,
-  MenuTrigger,
-} from "skytrack-ui/menu";
+import { Menu, MenuItem, MenuPopup, MenuPortal, MenuPositioner, MenuTrigger } from "skytrack-ui/menu";
 import { SkyTooltip } from "@/ui/components/sky-tooltip";
 import { LibraryEmptyStateThumbnail } from "@/ui/components/library-empty-state-thumbnail";
-import {
-  LibraryCardFrame,
-  LibraryPageLayout,
-} from "./cards/library-presentation.tsx";
+import { ContentPageLayout } from "@/ui/layout/content-page-layout";
+import { LibraryCardFrame } from "@/features/library/cards/library-presentation.tsx";
 import {
   getMissionCardActions,
   getProjectCardActions,
   type LibraryCardActionHandlers as CardActionHandlers,
-} from "./cards/library-card-actions";
-import {
-  missionFooter,
-  missionMetadata,
-  missionThumbnail,
-} from "./cards/mission-card-content";
-import {
-  LibraryCardThumbnail,
-  LibraryCardThumbnailArtwork,
-} from "@/ui/components/library-card-thumbnail";
+} from "@/features/library/cards/library-card-actions";
+import { missionFooter, missionMetadata, missionThumbnail } from "@/features/library/cards/mission-card-content";
+import { LibraryCardThumbnail, LibraryCardThumbnailArtwork } from "@/ui/components/library-card-thumbnail";
 import { Badge } from "skytrack-ui/badge";
-import type { LibProject } from "./database/store";
-import type { WorkspaceWorldRecord } from "./database/workspace-resources-store";
-import { resolveMissionWorldAssetId } from "./cards/mission-world-asset";
+import type { LibProject } from "@/features/library/database/store";
+import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
+import { resolveMissionWorldAssetId } from "@/features/library/cards/mission-world-asset";
 
 export function ProjectsPage({
   workspaceName,
@@ -56,17 +31,14 @@ export function ProjectsPage({
   onCreateProject: () => void;
 }) {
   return (
-    <LibraryPageLayout
+    <ContentPageLayout
       titleId="ms-lib-projects-title"
       header={
         <PageHeader
-          className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 px-6 pb-4 pt-5"
+          className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 p-6"
           data-testid="ms-lib-page-header-row"
           title={
-            <span
-              id="ms-lib-projects-title"
-              data-testid="ms-lib-page-header-copy"
-            >
+            <span id="ms-lib-projects-title" data-testid="ms-lib-page-header-copy">
               Projects
             </span>
           }
@@ -75,11 +47,7 @@ export function ProjectsPage({
               className="inline-flex items-center justify-end gap-2 shrink-0"
               data-testid="ms-lib-page-header-actions"
             >
-              <Button
-                size="default"
-                variant="default"
-                onClick={onCreateProject}
-              >
+              <Button size="default" variant="default" onClick={onCreateProject}>
                 <PlusIcon aria-hidden="true" /> New Project
               </Button>
             </div>
@@ -88,19 +56,14 @@ export function ProjectsPage({
       }
     >
       {projects.length === 0 ? (
-        <Empty
-          className="min-h-[60vh]"
-          aria-label={`${workspaceName} Projects`}
-        >
+        <Empty className="min-h-[60vh]" aria-label={`${workspaceName} Projects`}>
           <EmptyMedia className="w-full max-w-[400px] bg-transparent p-0">
             <LibraryEmptyStateThumbnail kind="projects-folder" />
           </EmptyMedia>
           <EmptyTitle role="heading" aria-level={2}>
             No projects yet
           </EmptyTitle>
-          <EmptyDescription>
-            Create a project to manage your missions.
-          </EmptyDescription>
+          <EmptyDescription>Create a project to manage your missions.</EmptyDescription>
         </Empty>
       ) : (
         <div
@@ -128,21 +91,23 @@ export function ProjectsPage({
                     aria-hidden="true"
                     data-testid="ms-lib-project-thumbnail-art"
                   >
-                    <LibraryCardThumbnailArtwork
-                      kind="folder"
-                      className="h-full aspect-auto"
-                    />
+                    <LibraryCardThumbnailArtwork kind="folder" className="h-full aspect-auto" />
                   </span>
                 </LibraryCardThumbnail>
               }
               title={project.name}
               titleSize="base"
-              metadata={`${project.missions.length} mission${project.missions.length === 1 ? "" : "s"}`}
+              titleAfter={
+                <span className="text-sm text-muted-foreground">
+                  {project.missions.length} mission
+                  {project.missions.length === 1 ? "" : "s"}
+                </span>
+              }
             />
           ))}
         </div>
       )}
-    </LibraryPageLayout>
+    </ContentPageLayout>
   );
 }
 
@@ -164,17 +129,14 @@ export function ProjectDetailPage({
   worlds: WorkspaceWorldRecord[];
 }) {
   return (
-    <LibraryPageLayout
+    <ContentPageLayout
       titleId="ms-lib-project-title"
       header={
         <PageHeader
-          className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 px-6 pb-4 pt-5"
+          className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 p-6"
           data-testid="ms-lib-page-header-row"
           title={
-            <span
-              id="ms-lib-project-title"
-              data-testid="ms-lib-page-header-copy"
-            >
+            <span id="ms-lib-project-title" data-testid="ms-lib-page-header-copy">
               {project.name}
             </span>
           }
@@ -184,10 +146,7 @@ export function ProjectDetailPage({
               data-testid="ms-lib-page-header-actions"
             >
               <span className="inline-flex items-center gap-2 flex-[0_0_auto]">
-                <Button
-                  data-testid="ms-lib-new-mission"
-                  onClick={() => onCreateMission(project.id)}
-                >
+                <Button data-testid="ms-lib-new-mission" onClick={() => onCreateMission(project.id)}>
                   <PlusIcon aria-hidden="true" /> New Mission
                 </Button>
                 <Menu>
@@ -202,12 +161,8 @@ export function ProjectDetailPage({
                   <MenuPortal>
                     <MenuPositioner side="bottom" align="end" sideOffset={4}>
                       <MenuPopup aria-label={`Actions for ${project.name}`}>
-                        <MenuItem onClick={() => onRenameProject(project)}>
-                          Rename
-                        </MenuItem>
-                        <MenuItem onClick={() => onDeleteProject(project)}>
-                          Delete
-                        </MenuItem>
+                        <MenuItem onClick={() => onRenameProject(project)}>Rename</MenuItem>
+                        <MenuItem onClick={() => onDeleteProject(project)}>Delete</MenuItem>
                       </MenuPopup>
                     </MenuPositioner>
                   </MenuPortal>
@@ -235,8 +190,7 @@ export function ProjectDetailPage({
           aria-label="Missions in this project"
         >
           {project.missions.map((mission) => {
-            const onOpen = () =>
-              cardHandlers.openMission(project.id, project.name, mission.id);
+            const onOpen = () => cardHandlers.openMission(project.id, project.name, mission.id);
             const testId = `ms-lib-mission-${project.id}-${mission.id}`;
             const worldAssetId = resolveMissionWorldAssetId(mission, worlds);
             return (
@@ -244,18 +198,9 @@ export function ProjectDetailPage({
                 key={mission.id}
                 label={mission.name}
                 testId={testId}
-                actions={getMissionCardActions(
-                  project.id,
-                  project.name,
-                  mission,
-                  cardHandlers,
-                )}
+                actions={getMissionCardActions(project.id, project.name, mission, cardHandlers)}
                 starred={mission.starred}
-                onToggleStar={
-                  mission.viewOnly
-                    ? undefined
-                    : () => cardHandlers.toggleStar(project.id, mission.id)
-                }
+                onToggleStar={mission.viewOnly ? undefined : () => cardHandlers.toggleStar(project.id, mission.id)}
                 onOpen={onOpen}
                 thumbnail={
                   <LibraryCardThumbnail
@@ -278,11 +223,7 @@ export function ProjectDetailPage({
                   </LibraryCardThumbnail>
                 }
                 title={mission.name}
-                titleAside={
-                  mission.viewOnly ? (
-                    <Badge className="rounded-(--radius)" count="View only" />
-                  ) : null
-                }
+                titleAside={mission.viewOnly ? <Badge className="rounded-(--radius)" count="View only" /> : null}
                 metadata={missionMetadata(mission)}
                 footerClassName="ms-lib-card-footer mt-auto flex items-center justify-between gap-2 pt-1"
                 footer={missionFooter(currentUserName, mission.updatedAt)}
@@ -291,6 +232,6 @@ export function ProjectDetailPage({
           })}
         </div>
       )}
-    </LibraryPageLayout>
+    </ContentPageLayout>
   );
 }

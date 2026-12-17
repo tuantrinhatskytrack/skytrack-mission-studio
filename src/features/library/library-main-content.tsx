@@ -12,35 +12,32 @@ import {
   DialogTitle,
 } from "skytrack-ui/dialog";
 import { PageHeader } from "skytrack-ui/page-header";
-import type { LibMission, LibProject, LibTemplate } from "./database/store";
-import type { WorkspaceDroneProfile } from "./database/drone-store";
-import type { LibraryResourceEditor } from "./workspace/use-library-resource-editors";
-import type { LibraryNavigate } from "./workspace/use-library-navigation-actions";
+import type { LibMission, LibProject, LibTemplate } from "@/features/library/database/store";
+import type { WorkspaceDroneProfile } from "@/features/library/database/drone-store";
+import type { LibraryResourceEditor } from "@/features/library/workspace/use-library-resource-editors";
+import type { LibraryNavigate } from "@/features/library/workspace/use-library-navigation-actions";
 import type {
   WorkspaceAIModelRecord,
   WorkspaceWorldRecord,
-} from "./database/workspace-resources-store";
-import { LibraryPageLayout } from "./cards/library-presentation.tsx";
-import { TemplateAttribution } from "./cards/template-attribution";
-import type { SharedProjectFixture } from "./workspace/workspace-data";
-import { getTemplateThumbnail } from "./cards/template-thumbnails.ts";
-import { HomePage } from "./pages/home-page";
-import RecentPage from "./pages/recent-page";
-import StarredPage from "./pages/starred-page";
-import TemplatesPage from "./pages/templates-page";
-import {
-  SharedAccountsPage,
-  SharedProjectPage,
-  SharedWithMePage,
-} from "./pages/shared-pages";
+} from "@/features/library/database/workspace-resources-store";
+import { ContentPageLayout } from "@/ui/layout/content-page-layout";
+import type { WorkbenchTopBarAccount } from "@/ui/layout/workbench-chrome";
+import { TemplateAttribution } from "@/features/library/cards/template-attribution";
+import type { SharedProjectFixture } from "@/features/library/workspace/workspace-data";
+import { getTemplateThumbnail } from "@/features/library/cards/template-thumbnails.ts";
+import { HomePage } from "@/features/library/pages/home-page";
+import RecentPage from "@/features/library/pages/recent-page";
+import StarredPage from "@/features/library/pages/starred-page";
+import TemplatesPage from "@/features/library/pages/templates-page";
+import { SharedAccountsPage, SharedProjectPage, SharedWithMePage } from "@/features/library/pages/shared-pages";
 import { AIModelsPage } from "./workspace-resource-pages";
-import { WorldsRoutePage } from "./worlds/worlds-route-page";
+import { WorldsRoutePage } from "@/features/library/worlds/worlds-route-page";
 import { ProjectDetailPage, ProjectsPage } from "./project-pages";
-import type { LibraryCardActionHandlers } from "./cards/library-card-actions";
-import DownloadPage from "./pages/download-page";
-import LearnPage from "./pages/learn-page";
-import { LogAnalysisPageContent } from "./pages/log-analysis-page-content";
-import { DronesRoutePage } from "./pages/drones-route-page";
+import type { LibraryCardActionHandlers } from "@/features/library/cards/library-card-actions";
+import DownloadPage from "@/features/library/pages/download-page";
+import LearnPage from "@/features/library/pages/learn-page";
+import { LogAnalysisPageContent } from "@/features/library/pages/log-analysis-page-content";
+import { DronesRoutePage } from "@/features/library/pages/drones-route-page";
 import type { AIModelCategory, LibrarySection } from "./library-types";
 import type { WorldRouteView } from "./router";
 type MissionEntry = {
@@ -82,9 +79,7 @@ interface LibraryMainContentProps {
       workspaceName: string;
     }
   >;
-  starredMissions: Array<
-    MissionEntry & { workspaceId: string; workspaceName: string }
-  >;
+  starredMissions: Array<MissionEntry & { workspaceId: string; workspaceName: string }>;
   templates: LibTemplate[];
   activeTemplate: LibTemplate | null;
   filteredTemplates: LibTemplate[];
@@ -100,20 +95,16 @@ interface LibraryMainContentProps {
   onOpenSharedAccounts: (missionId: string | null) => void;
   onUseTemplate: (template: LibTemplate) => void;
   onDeleteWorld: (worldId: string) => void;
-  onPersistWorld: (
-    world: WorkspaceWorldRecord,
-    mode: "create" | "edit",
-  ) => boolean;
+  onDeleteWorldDirect?: (worldId: string) => boolean;
+  account?: WorkbenchTopBarAccount;
+  onPersistWorld: (world: WorkspaceWorldRecord, mode: "create" | "edit") => boolean;
   onAnnounce: (message: string) => void;
   onCreateDrone: () => void;
   onEditDrone: (drone: WorkspaceDroneProfile) => void;
   onDeleteDrone: (droneId: string) => void;
   onImportAIModel: () => void;
   onDeleteAIModel: (modelId: string) => void;
-  onSaveAIModel: (
-    modelId: string,
-    details: { name: string; description: string },
-  ) => boolean;
+  onSaveAIModel: (modelId: string, details: { name: string; description: string }) => boolean;
   onGoHome: () => void;
 }
 
@@ -155,6 +146,8 @@ export default function LibraryMainContent({
   onOpenSharedAccounts,
   onUseTemplate,
   onDeleteWorld,
+  onDeleteWorldDirect,
+  account,
   onPersistWorld,
   onAnnounce,
   onCreateDrone,
@@ -165,11 +158,8 @@ export default function LibraryMainContent({
   onSaveAIModel,
   onGoHome,
 }: LibraryMainContentProps) {
-  const [previewTemplateId, setPreviewTemplateId] = useState<string | null>(
-    null,
-  );
-  const previewTemplate =
-    templates.find((template) => template.id === previewTemplateId) ?? null;
+  const [previewTemplateId, setPreviewTemplateId] = useState<string | null>(null);
+  const previewTemplate = templates.find((template) => template.id === previewTemplateId) ?? null;
   const label = sharedView
     ? "Shared accounts"
     : activeSharedProject
@@ -181,14 +171,13 @@ export default function LibraryMainContent({
           : section === "home"
             ? "Home"
             : "Library";
+  const immersiveWorldWorkspace = worldView?.mode === "detail" || worldView?.mode === "edit";
 
   return (
     <section
-      className={
-        "ms-route-content [view-transition-name:ms-route-content] min-h-0 flex-[1_1_auto] min-w-0 overflow-y-auto overscroll-contain flex flex-col gap-0"
-      }
+      className={`ms-route-content [view-transition-name:ms-route-content] min-h-0 flex-[1_1_auto] min-w-0 ${immersiveWorldWorkspace ? "overflow-hidden" : "overflow-y-auto overscroll-contain"} flex flex-col gap-0`}
       data-section={section}
-      aria-label={label}
+      aria-label={immersiveWorldWorkspace ? "World workspace" : label}
     >
       {sharedView ? (
         <SharedAccountsPage
@@ -241,9 +230,14 @@ export default function LibraryMainContent({
           workspaceName={workspaceName}
           workspaceId={workspaceId}
           currentUserName={currentUserName}
+          projects={workspaceProjects}
           worlds={workspaceWorlds}
+          account={account}
           persistWorld={onPersistWorld}
           removeWorld={onDeleteWorld}
+          onDeleteWorldDirect={onDeleteWorldDirect}
+          onOpenMission={cardHandlers.openMission}
+          onOpenProject={cardHandlers.openProject}
           onAnnounce={onAnnounce}
           onNavigate={onNavigate}
         />
@@ -267,10 +261,7 @@ export default function LibraryMainContent({
           worlds={workspaceWorlds}
         />
       ) : section === "shared" ? (
-        <SharedWithMePage
-          projects={sharedProjects}
-          cardHandlers={cardHandlers}
-        />
+        <SharedWithMePage projects={sharedProjects} cardHandlers={cardHandlers} />
       ) : section === "templates" ? (
         <TemplatesPage
           activeTemplate={activeTemplate}
@@ -298,17 +289,14 @@ export default function LibraryMainContent({
           onSave={onSaveAIModel}
         />
       ) : section === "logs" ? (
-        <LibraryPageLayout
+        <ContentPageLayout
           titleId="ms-lib-logs-title"
           header={
             <PageHeader
-              className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 px-6 pb-4 pt-5"
+              className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 p-6"
               data-testid="ms-lib-page-header-row"
               title={
-                <span
-                  id="ms-lib-logs-title"
-                  data-testid="ms-lib-page-header-copy"
-                >
+                <span id="ms-lib-logs-title" data-testid="ms-lib-page-header-copy">
                   Log analysis
                 </span>
               }
@@ -316,20 +304,17 @@ export default function LibraryMainContent({
           }
         >
           <LogAnalysisPageContent />
-        </LibraryPageLayout>
+        </ContentPageLayout>
       ) : (
-        <LibraryPageLayout
+        <ContentPageLayout
           titleId="ms-lib-placeholder-title"
           sectionClassName="ms-placeholder max-w-130 border border-border rounded-(--radius) bg-card py-5 px-5.5 flex flex-col gap-2"
           header={
             <PageHeader
-              className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 px-6 pb-4 pt-5"
+              className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 p-6"
               data-testid="ms-lib-page-header-row"
               title={
-                <span
-                  id="ms-lib-placeholder-title"
-                  data-testid="ms-lib-page-header-copy"
-                >
+                <span id="ms-lib-placeholder-title" data-testid="ms-lib-page-header-copy">
                   {section}
                 </span>
               }
@@ -342,7 +327,7 @@ export default function LibraryMainContent({
           <Button size="sm" variant="outline" onClick={onGoHome}>
             Back to Home
           </Button>
-        </LibraryPageLayout>
+        </ContentPageLayout>
       )}
       <Dialog
         open={previewTemplate !== null}
@@ -363,7 +348,7 @@ export default function LibraryMainContent({
                   <DialogTitle>{previewTemplate.title}</DialogTitle>
                   <DialogDescription>{previewTemplate.desc}</DialogDescription>
                 </DialogHeader>
-                <div className="relative aspect-video overflow-hidden rounded-(--radius) border border-border bg-(--muted)">
+                <div className="relative aspect-video overflow-hidden rounded-(--radius) border border-border bg-muted">
                   <img
                     src={getTemplateThumbnail(previewTemplate.id)}
                     alt=""

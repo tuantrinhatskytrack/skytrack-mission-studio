@@ -22,14 +22,14 @@ import {
   type WorldGroundCandidate,
   type WorldVec3,
 } from "@/domain/world-management";
-import { inspectWorldGlbBuffer } from "../database/world-glb-inspector";
-import { loadWorldGlbModel } from "../database/world-glb-asset-access";
-import type { WorkspaceWorldRecord } from "../database/workspace-resources-store";
+import { inspectWorldGlbBuffer } from "@/features/library/database/world-glb-inspector";
+import { loadWorldGlbModel } from "@/features/library/database/world-glb-asset-access";
+import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
 import {
   appendWorldRevision,
   resolveWorldDetails,
   worldRevisionFor,
-} from "../database/world-management-store";
+} from "@/features/library/database/world-management-store";
 import { WorldEditPanels, type EditStep } from "./world-edit-panels";
 import { WorldEditorViewport } from "./world-editor-viewport";
 
@@ -58,16 +58,10 @@ export function WorldEditPage({
 }) {
   const world = resolveWorldDetails(input);
   const initial = useMemo(
-    () =>
-      normalizeWorldRevisionParams(
-        worldRevisionFor(world, revision).params,
-        world.metrics?.bboxM,
-      ),
+    () => normalizeWorldRevisionParams(worldRevisionFor(world, revision).params, world.metrics?.bboxM),
     [revision, world.id],
   );
-  const [history, setHistory] = useState(() =>
-    createWorldEditorHistory(initial),
-  );
+  const [history, setHistory] = useState(() => createWorldEditorHistory(initial));
   const [scalePoints, setScalePoints] = useState<WorldVec3[]>([]);
   const [candidates, setCandidates] = useState<WorldGroundCandidate[]>([]);
   const [step, setStep] = useState<EditStep>(initialStep);
@@ -79,18 +73,12 @@ export function WorldEditPage({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z")
-        return;
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") return;
       const target = event.target as HTMLElement | null;
-      if (target?.matches("input,textarea,select,[contenteditable=true]"))
-        return;
+      if (target?.matches("input,textarea,select,[contenteditable=true]")) return;
       event.preventDefault();
       setSaved(false);
-      setHistory((current) =>
-        event.shiftKey
-          ? redoWorldEditorEdit(current)
-          : undoWorldEditorEdit(current),
-      );
+      setHistory((current) => (event.shiftKey ? redoWorldEditorEdit(current) : undoWorldEditorEdit(current)));
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -106,18 +94,12 @@ export function WorldEditPage({
     setDetectError("");
     let found: WorldGroundCandidate[] = [];
     try {
-      const blob = world.glbAssetId
-        ? await loadWorldGlbModel(world.glbAssetId)
-        : null;
+      const blob = world.glbAssetId ? await loadWorldGlbModel(world.glbAssetId) : null;
       if (blob) {
-        found = (
-          await inspectWorldGlbBuffer(await blob.arrayBuffer(), blob.size)
-        ).groundCandidates;
+        found = (await inspectWorldGlbBuffer(await blob.arrayBuffer(), blob.size)).groundCandidates;
       }
     } catch {
-      setDetectError(
-        "Ground detection used the World bounds because the GLB could not be inspected.",
-      );
+      setDetectError("Ground detection used the World bounds because the GLB could not be inspected.");
     } finally {
       setDetecting(false);
     }
@@ -135,10 +117,7 @@ export function WorldEditPage({
         {
           id: "ground-central-plane",
           label: "Central horizontal plane",
-          pointCount: Math.max(
-            1,
-            Math.floor((world.metrics?.triangles ?? 0) * 0.18),
-          ),
+          pointCount: Math.max(1, Math.floor((world.metrics?.triangles ?? 0) * 0.18)),
           quality: "ambiguous",
           normalYUp: { x: 0, y: 1, z: 0 },
           offsetZ: 0,
@@ -146,13 +125,12 @@ export function WorldEditPage({
       ];
     }
     setCandidates(found);
-    selectCandidate(found[0]);
+    const firstCandidate = found[0];
+    if (firstCandidate) selectCandidate(firstCandidate);
   };
 
   const selectCandidate = (candidate: WorldGroundCandidate) => {
-    const tilt =
-      Math.atan2(-candidate.normalYUp.z, candidate.normalYUp.y) *
-      (180 / Math.PI);
+    const tilt = Math.atan2(-candidate.normalYUp.z, candidate.normalYUp.y) * (180 / Math.PI);
     change({
       ...params,
       groundOffsetZ: -candidate.offsetZ * params.scale,
@@ -162,12 +140,7 @@ export function WorldEditPage({
   };
 
   const commit = () => {
-    const next = appendWorldRevision(
-      world,
-      params,
-      `Edited ${step} parameters`,
-      world.ownerName ?? "You",
-    );
+    const next = appendWorldRevision(world, params, `Edited ${step} parameters`, world.ownerName ?? "You");
     if (persist(next)) {
       setSaved(true);
       setConfirm(false);
@@ -225,11 +198,7 @@ export function WorldEditPage({
       </header>
       <nav aria-label="World editing steps" className="flex flex-wrap gap-2">
         {steps.map((item) => (
-          <Button
-            key={item.id}
-            variant={step === item.id ? "default" : "outline"}
-            onClick={() => setStep(item.id)}
-          >
+          <Button key={item.id} variant={step === item.id ? "default" : "outline"} onClick={() => setStep(item.id)}>
             {item.label}
           </Button>
         ))}
@@ -240,7 +209,6 @@ export function WorldEditPage({
           params={params}
           step={step}
           scalePoints={scalePoints}
-          groundCandidates={candidates}
           onSpawn={(point, hit) =>
             change({
               ...params,
@@ -248,11 +216,7 @@ export function WorldEditPage({
               spawnHasCollision: badSpawn ? false : hit,
             })
           }
-          onPickPoint={(point) =>
-            setScalePoints((current) =>
-              current.length >= 2 ? [point] : [...current, point],
-            )
-          }
+          onPickPoint={(point) => setScalePoints((current) => (current.length >= 2 ? [point] : [...current, point]))}
         />
         <WorldEditPanels
           step={step}
@@ -272,10 +236,7 @@ export function WorldEditPage({
       {saved ? (
         <Alert>
           <AlertTitle>Revision {world.activeRevision ?? 1} saved</AlertTitle>
-          <AlertDescription>
-            World parameters are saved. The original file and World ID are
-            unchanged.
-          </AlertDescription>
+          <AlertDescription>World parameters are saved. The original file and World ID are unchanged.</AlertDescription>
         </Alert>
       ) : null}
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
@@ -283,12 +244,8 @@ export function WorldEditPage({
           <AlertDialogBackdrop />
           <AlertDialogPopup>
             <AlertDialogHeader>
-              <AlertDialogTitle>
-                Spawn point has no collision surface
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                Save this revision with the current spawn point?
-              </AlertDialogDescription>
+              <AlertDialogTitle>Spawn point has no collision surface</AlertDialogTitle>
+              <AlertDialogDescription>Save this revision with the current spawn point?</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <Button

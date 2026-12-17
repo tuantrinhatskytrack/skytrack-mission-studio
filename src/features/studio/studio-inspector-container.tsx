@@ -1,18 +1,18 @@
 import { useCallback } from "react";
 import { isValidRing, type StudioMission, type WindEnvironmentSettings } from "@/domain/mission-model";
 import type { SimEventItem } from "@/features/simulation/simulation";
-import type { useMissionCommands } from "./use-mission-commands";
+import type { StudioCommandsModel } from "./use-mission-commands";
 import type { useDrawingSession } from "./use-drawing-session";
 import type { useStudioActions } from "./use-studio-actions";
 import type { useStudioSceneSession } from "./use-studio-scene-session";
 import type { useStudioSimulationModel } from "./use-studio-simulation-model";
-import type { useStudioUiState } from "./use-studio-ui-state";
+import type { StudioUiState } from "./use-studio-ui-state";
 import type { WindVisualizationMode } from "@/features/simulation/wind-visualization";
 import StudioInspector from "./studio-inspector";
 import type { AIModelCardModel } from "@/ui/components/ai-model-card";
 
 type InspectorUiState = Pick<
-  ReturnType<typeof useStudioUiState>,
+  StudioUiState,
   | "appTab"
   | "stage"
   | "selection"
@@ -60,22 +60,13 @@ type InspectorDrawingState = Pick<
 
 type InspectorSimulationState = Pick<
   ReturnType<typeof useStudioSimulationModel>,
-  | "issues"
-  | "derivedTransfers"
-  | "gate"
-  | "plan"
-  | "sim"
-  | "totalT"
-  | "telemetry"
+  "issues" | "derivedTransfers" | "gate" | "plan" | "sim" | "totalT" | "telemetry"
 >;
 
-type InspectorSceneState = Pick<
-  ReturnType<typeof useStudioSceneSession>,
-  "previewPositionRef" | "previewCaptureRef"
->;
+type InspectorSceneState = Pick<ReturnType<typeof useStudioSceneSession>, "previewPositionRef" | "previewCaptureRef">;
 
 type InspectorCommands = Pick<
-  ReturnType<typeof useMissionCommands>,
+  StudioCommandsModel,
   | "finishPending"
   | "closePendingShape"
   | "updateMissionFromPanel"
@@ -97,10 +88,7 @@ type InspectorCommands = Pick<
 
 type InspectorActions = Pick<
   ReturnType<typeof useStudioActions>,
-  | "openCodeView"
-  | "handleCodeLangChange"
-  | "handleApplyJson"
-  | "handleExportJson"
+  "openCodeView" | "handleCodeLangChange" | "handleApplyJson" | "handleExportJson"
 >;
 
 interface StudioInspectorContainerProps {
@@ -119,7 +107,6 @@ interface StudioInspectorContainerProps {
   onImportAIModel: () => void;
   onDeleteAIModel: (modelId: string) => boolean;
   inspectorWidth: number | null;
-  onInspectorWidthChange: (width: number) => void;
 }
 
 export default function StudioInspectorContainer({
@@ -138,24 +125,22 @@ export default function StudioInspectorContainer({
   onImportAIModel,
   onDeleteAIModel,
   inspectorWidth,
-  onInspectorWidthChange,
 }: StudioInspectorContainerProps) {
-  const routeDraftActive =
-    ui.appTab === "plan" && ui.stage === "design" && drawing.tool === "route";
+  const routeDraftActive = ui.appTab === "plan" && ui.stage === "design" && drawing.tool === "route";
   const zoneDraftActive =
     ui.appTab === "plan" &&
     ui.stage === "design" &&
-    (drawing.tool === "area" || drawing.tool === "avoid" || drawing.tool === "inclusion" || drawing.tool === "noLanding");
-  const routeDraftZ =
-    Math.round(Math.max(drawing.drawingAltM, mission.takeoffAltM) * 10) / 10;
+    (drawing.tool === "area" ||
+      drawing.tool === "avoid" ||
+      drawing.tool === "inclusion" ||
+      drawing.tool === "noLanding");
+  const routeDraftZ = Math.round(Math.max(drawing.drawingAltM, mission.takeoffAltM) * 10) / 10;
+  const pendingCenter = drawing.pending[0];
   const addWaypointToRoute = useCallback(
     (routeId?: string) => commands.onAddWaypointToRoute(routeId ?? ""),
     [commands.onAddWaypointToRoute],
   );
-  const collapseInspectorPane = useCallback(
-    () => ui.setRightOpen(false),
-    [ui.setRightOpen],
-  );
+  const collapseInspectorPane = useCallback(() => ui.setRightOpen(false), [ui.setRightOpen]);
 
   return (
     <StudioInspector
@@ -173,7 +158,13 @@ export default function StudioInspectorContainer({
         onCommit: commands.finishPending,
       }}
       zoneDraft={{
-        kind: drawing.tool === "area" || drawing.tool === "avoid" || drawing.tool === "inclusion" || drawing.tool === "noLanding" ? drawing.tool : "area",
+        kind:
+          drawing.tool === "area" ||
+          drawing.tool === "avoid" ||
+          drawing.tool === "inclusion" ||
+          drawing.tool === "noLanding"
+            ? drawing.tool
+            : "area",
         shape: drawing.pendingShape,
         onShapeChange: drawing.setPendingShape,
         pointCount: drawing.pending.length,
@@ -182,10 +173,8 @@ export default function StudioInspectorContainer({
             ? drawing.pending.length >= 3 && isValidRing(drawing.pending)
             : drawing.pending.length === 1 &&
               !!drawing.draftCursor &&
-              Math.hypot(
-                drawing.draftCursor.x - drawing.pending[0].x,
-                drawing.draftCursor.y - drawing.pending[0].y,
-              ) >= 0.5,
+              !!pendingCenter &&
+              Math.hypot(drawing.draftCursor.x - pendingCenter.x, drawing.draftCursor.y - pendingCenter.y) >= 0.5,
         area: drawing.draftAreaSettings,
         avoid: drawing.draftAvoidSettings,
         onAreaChange: drawing.setDraftAreaSettings,
@@ -194,55 +183,64 @@ export default function StudioInspectorContainer({
         onCancel: drawing.cancelPending,
       }}
       design={{
-        mission,
-        previewPositionRef: scene.previewPositionRef,
-        previewCaptureRef: scene.previewCaptureRef,
-        worldType: mission.worldType ?? "3D",
-        issues: simulation.issues,
-        selection: ui.selection,
-        codeView: ui.codeView,
-        previewView: ui.previewView,
-        codeDraft: ui.codeDraft,
-        codeLang: ui.codeLang,
-        aiModels,
-        aiModelsOpen: ui.aiModelsOpen,
-        selectedAIModelIds: ui.selectedAIModelIds,
-        jsonDraft: ui.jsonDraft,
-        jsonError: ui.jsonError,
-        onCodeViewChange: actions.openCodeView,
-        onPreviewViewChange: ui.setPreviewView,
-        onCodeDraftChange: ui.setCodeDraft,
-        onCodeLangChange: actions.handleCodeLangChange,
-        onAIModelsOpenChange: ui.setAIModelsOpen,
-        onSelectedAIModelIdsChange: ui.setSelectedAIModelIds,
-        onImportAIModel,
-        onDeleteAIModel,
-        onJsonDraftChange: ui.setJsonDraft,
-        onApplyJson: actions.handleApplyJson,
-        onExportJson: actions.handleExportJson,
-        onSelect: ui.setSelection,
-        onUpdateMission: commands.updateMissionFromPanel,
-        onPreviewMission: commands.previewMissionFromPanel,
-        onCommitPreview: commands.commitPanelPreview,
-        onCancelPreview: commands.cancelPanelPreview,
-        onDetailEditStateChange: ui.setDetailEditActive,
-        onAddWaypoint: addWaypointToRoute,
-        transfers: simulation.derivedTransfers,
-        onDeleteRoute: commands.onDeleteRoute,
-        onDeleteWaypoint: commands.onDeleteWaypoint,
-        onMoveWaypoint: commands.onMoveWaypoint,
-        onReorderWaypoint: commands.onReorderWaypoint,
-        onMoveAction: commands.onMoveAction,
-        onInsertActionAt: commands.onInsertActionAt,
-        onDeleteAction: commands.onDeleteAction,
-        onAddZone: commands.onAddZone,
-        onDeleteZone: commands.onDeleteZone,
-        onRenameZone: commands.onRenameZone,
-        onCollapsePane: collapseInspectorPane,
-        onAnnounce: ui.say,
+        mission: {
+          mission,
+          worldType: mission.worldType ?? "3D",
+          transfers: simulation.derivedTransfers,
+          issues: simulation.issues,
+          selection: ui.selection,
+        },
+        sequence: {
+          onSelect: ui.setSelection,
+          onUpdateMission: commands.updateMissionFromPanel,
+          onPreviewMission: commands.previewMissionFromPanel,
+          onCommitPreview: commands.commitPanelPreview,
+          onCancelPreview: commands.cancelPanelPreview,
+          onAddWaypoint: addWaypointToRoute,
+          onDeleteRoute: commands.onDeleteRoute,
+          onDeleteWaypoint: commands.onDeleteWaypoint,
+          onMoveWaypoint: commands.onMoveWaypoint,
+          onReorderWaypoint: commands.onReorderWaypoint,
+          onMoveAction: commands.onMoveAction,
+          onInsertActionAt: commands.onInsertActionAt,
+          onDeleteAction: commands.onDeleteAction,
+          onAddZone: commands.onAddZone,
+          onDeleteZone: commands.onDeleteZone,
+          onRenameZone: commands.onRenameZone,
+        },
+        code: {
+          codeView: ui.codeView,
+          previewView: ui.previewView,
+          codeDraft: ui.codeDraft,
+          codeLang: ui.codeLang,
+          jsonDraft: ui.jsonDraft,
+          jsonError: ui.jsonError,
+          onCodeViewChange: actions.openCodeView,
+          onPreviewViewChange: ui.setPreviewView,
+          onCodeDraftChange: ui.setCodeDraft,
+          onCodeLangChange: actions.handleCodeLangChange,
+          onJsonDraftChange: ui.setJsonDraft,
+          onApplyJson: actions.handleApplyJson,
+          onExportJson: actions.handleExportJson,
+        },
+        aiModels: {
+          aiModels,
+          aiModelsOpen: ui.aiModelsOpen,
+          selectedAIModelIds: ui.selectedAIModelIds,
+          onAIModelsOpenChange: ui.setAIModelsOpen,
+          onSelectedAIModelIdsChange: ui.setSelectedAIModelIds,
+          onImportAIModel,
+          onDeleteAIModel,
+        },
+        handlers: {
+          onDetailEditStateChange: ui.setDetailEditActive,
+          onCollapsePane: collapseInspectorPane,
+          onAnnounce: ui.say,
+          previewPositionRef: scene.previewPositionRef,
+          previewCaptureRef: scene.previewCaptureRef,
+        },
       }}
       inspectorWidth={inspectorWidth}
-      onInspectorWidthChange={onInspectorWidthChange}
       simulation={{
         mission,
         onUpdateMission: commands.updateMissionFromPanel,
