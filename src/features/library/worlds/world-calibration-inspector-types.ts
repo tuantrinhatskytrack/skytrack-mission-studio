@@ -1,8 +1,9 @@
 import type { WorldRevision, WorldRevisionParams, WorldVec3 } from "@/domain/world-management";
+import type { MissionBasemapStyle } from "@/shared/map-tiles";
 import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
 import type { WorkbenchTopBarAccount } from "@/ui/layout/workbench-chrome";
 
-export type WorldCalibrationStep = "overview" | "ground" | "scale" | "location" | "spawn";
+export type WorldCalibrationStep = "overview" | "ground" | "location" | "scale" | "spawn";
 export type WorldMissionUse = { id: string; name: string; project: string; projectId: string };
 export type WorldCalibrationChange = (params: WorldRevisionParams) => void;
 
@@ -48,10 +49,12 @@ export interface WorldCalibrationInspectorProps {
   onOpenProject?: (projectId: string) => void;
   onSave: () => void;
   onResetScale: () => void;
+  onCenterGround?: () => void;
   dirty: boolean;
   saved: boolean;
   saving: boolean;
   saveError: string;
   appliedBasemapGeo?: { lat: number; lon: number } | null;
+  basemapStyle?: MissionBasemapStyle;
   onApplyBasemap?: (geo: { lat: number; lon: number } | null) => void;
 }

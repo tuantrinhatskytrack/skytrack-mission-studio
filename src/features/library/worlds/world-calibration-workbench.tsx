@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Button, buttonVariants } from "skytrack-ui/button";
 import { DiscordLogoIcon, GithubLogoIcon } from "@phosphor-icons/react";
 import { WorkbenchShell } from "@/ui/layout/workbench-shell";
@@ -5,6 +6,7 @@ import { WorkbenchStatusBar, type WorkbenchTopBarAccount } from "@/ui/layout/wor
 import { Tabs } from "skytrack-ui/tabs";
 import { Toolbar, ToolbarButton, ToolbarGroup } from "skytrack-ui/toolbar";
 import type { WorldRevisionParams, WorldVec3 } from "@/domain/world-management";
+import type { MissionBasemapStyle } from "@/shared/map-tiles";
 import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
 import type { WorldCalibrationInspectorProps, WorldCalibrationStep } from "./world-calibration-inspector-types";
 import { WorldCalibrationInspector } from "./world-calibration-inspector";
@@ -32,6 +34,7 @@ export function WorldCalibrationWorkbench({
   inspectorWidth,
   layer,
   appliedBasemapGeo,
+  basemapStyle,
   badSpawn,
   onInspectorWidthChange,
   onToggleInspector,
@@ -61,6 +64,7 @@ export function WorldCalibrationWorkbench({
   onPickPoint,
   onLayerChange,
   onApplyBasemap,
+  onBasemapStyleChange,
 }: {
   world: WorkspaceWorldRecord;
   missions: WorldCalibrationInspectorProps["missions"];
@@ -81,6 +85,7 @@ export function WorldCalibrationWorkbench({
   inspectorWidth: number;
   layer: "visual" | "collision";
   appliedBasemapGeo: { lat: number; lon: number } | null;
+  basemapStyle: MissionBasemapStyle;
   badSpawn: boolean;
   onInspectorWidthChange: (width: number) => void;
   onToggleInspector: () => void;
@@ -110,7 +115,11 @@ export function WorldCalibrationWorkbench({
   onPickPoint: (point: WorldVec3) => void;
   onLayerChange: (layer: "visual" | "collision") => void;
   onApplyBasemap: (geo: { lat: number; lon: number } | null) => void;
+  onBasemapStyleChange: (style: MissionBasemapStyle) => void;
 }) {
+  const centerGroundRef = useRef<(() => Pick<WorldRevisionParams, "groundOffsetX" | "groundOffsetY"> | null) | null>(
+    null,
+  );
   const inspectorProps: WorldCalibrationInspectorProps = {
     step,
     world,
@@ -136,11 +145,13 @@ export function WorldCalibrationWorkbench({
     onOpenProject,
     onSave,
     onResetScale,
+    onCenterGround: () => onGroundTransform(centerGroundRef.current?.() ?? { groundOffsetX: 0, groundOffsetY: 0 }),
     dirty,
     saved,
     saving,
     saveError,
     appliedBasemapGeo,
+    basemapStyle,
     onApplyBasemap,
   };
   const topNavigation = (
@@ -209,7 +220,10 @@ export function WorldCalibrationWorkbench({
           collision={layer === "collision"}
           scalePoints={scalePoints}
           appliedBasemapGeo={appliedBasemapGeo}
+          basemapStyle={basemapStyle}
+          onBasemapStyleChange={onBasemapStyleChange}
           onGroundTransform={onGroundTransform}
+          centerGroundRef={centerGroundRef}
           onSpawn={onSpawn}
           onPickPoint={onPickPoint}
         />
@@ -275,6 +289,7 @@ export function WorldCalibrationWorkbench({
       <WorkbenchShell
         topNavigation={topNavigation}
         leftRail={leftRail}
+        leftRailWidth={68}
         viewportToolbar={viewportToolbar}
         viewport={viewport}
         inspector={inspectorOpen ? <WorldCalibrationInspector {...inspectorProps} /> : undefined}

@@ -8,7 +8,8 @@ import {
 import { MagnifyingGlassIcon, MapPinIcon, MinusIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "skytrack-ui/button";
 import { Input } from "skytrack-ui/input";
-import { geocoderAttribution } from "@/shared/geocoder";
+import { BASEMAPS } from "@/shared/basemaps";
+import type { MissionBasemapStyle } from "@/shared/map-tiles";
 import { useWorldOriginSearch } from "./use-world-origin-search";
 import {
   buildVisibleOsmTiles,
@@ -27,12 +28,14 @@ export function WorldOriginMapPicker({
   lat,
   lon,
   appliedGeo,
+  basemapStyle = "openstreetmap",
   onSelect,
   onApply,
 }: {
   lat: number;
   lon: number;
   appliedGeo?: { lat: number; lon: number } | null;
+  basemapStyle?: MissionBasemapStyle;
   onSelect: (nextLat: number, nextLon: number) => void;
   onApply?: (geo: { lat: number; lon: number } | null) => void;
 }) {
@@ -42,6 +45,7 @@ export function WorldOriginMapPicker({
   const [mapSize, setMapSize] = useState({ width: 320, height: 220 });
 
   const mapRef = useRef<HTMLDivElement>(null);
+  const lastEmittedRef = useRef<{ lat: number; lon: number } | null>(null);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -50,12 +54,6 @@ export function WorldOriginMapPicker({
     lastY: number;
     moved: boolean;
   } | null>(null);
-
-  useEffect(() => {
-    if (Math.abs(lat) > 1e-6 || Math.abs(lon) > 1e-6) {
-      setCenter({ lat, lon });
-    }
-  }, [lat, lon]);
 
   useEffect(() => {
     const el = mapRef.current;
@@ -74,28 +72,56 @@ export function WorldOriginMapPicker({
     setSuggestions,
     suggestionsOpen,
     setSuggestionsOpen,
-    searching,
     status,
     setStatus,
     activeIndex,
     setActiveIndex,
     applyResult,
+    clearSearch,
+    resolvePaste,
     runSearch,
   } = useWorldOriginSearch({
     center,
     onPickResult: (result) => {
       const lat6 = roundGeoCoord(result.lat);
       const lon6 = roundGeoCoord(result.lon);
+      lastEmittedRef.current = { lat: lat6, lon: lon6 };
       setCenter({ lat: lat6, lon: lon6 });
-      setZoom(17);
+      setZoom((prev) => result.zoom ?? Math.max(prev, 17));
       onSelect(lat6, lon6);
     },
   });
 
-  const { tiles, centerWx, centerWy, halfW, halfH } = buildVisibleOsmTiles(center, zoom, mapSize.width, mapSize.height);
+  useEffect(() => {
+    if (Math.abs(lat) <= 1e-6 && Math.abs(lon) <= 1e-6) return;
+    setCenter({ lat, lon });
+    const emitted = lastEmittedRef.current;
+    const fromSelf = emitted && Math.abs(emitted.lat - lat) < 1e-6 && Math.abs(emitted.lon - lon) < 1e-6;
+    if (fromSelf) {
+      lastEmittedRef.current = null;
+      return;
+    }
+    setZoom((prev) => (prev < 15 ? 16 : prev));
+    clearSearch();
+    setStatus("");
+  }, [lat, lon]);
 
-  const pinLeft = hasOrigin ? lonToWorldX(lat === 0 && lon === 0 ? center.lon : lon, zoom) - centerWx + halfW : halfW;
-  const pinTop = hasOrigin ? latToWorldY(lat === 0 && lon === 0 ? center.lat : lat, zoom) - centerWy + halfH : halfH;
+  const effectiveMaxZoom = BASEMAPS[basemapStyle].maxNativeZoom ?? MAX_ZOOM;
+  const clampedZoom = Math.min(zoom, effectiveMaxZoom);
+  const { tiles, centerWx, centerWy, halfW, halfH } = buildVisibleOsmTiles(
+    center,
+    clampedZoom,
+    mapSize.width,
+    mapSize.height,
+    basemapStyle,
+  );
+
+  const pinLeft = hasOrigin
+    ? lonToWorldX(lat === 0 && lon === 0 ? center.lon : lon, clampedZoom) - centerWx + halfW
+    : halfW;
+  const pinTop = hasOrigin
+    ? latToWorldY(lat === 0 && lon === 0 ? center.lat : lat, clampedZoom) - centerWy + halfH
+    : halfH;
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -126,8 +152,8 @@ export function WorldOriginMapPicker({
     drag.lastY = event.clientY;
     if (!drag.moved) return;
     setCenter((prev) => ({
-      lat: worldYToLat(latToWorldY(prev.lat, zoom) - dy, zoom),
-      lon: worldXToLon(lonToWorldX(prev.lon, zoom) - dx, zoom),
+      lat: worldYToLat(latToWorldY(prev.lat, clampedZoom) - dy, clampedZoom),
+      lon: worldXToLon(lonToWorldX(prev.lon, clampedZoom) - dx, clampedZoom),
     }));
   };
 
@@ -146,10 +172,12 @@ export function WorldOriginMapPicker({
     const rect = event.currentTarget.getBoundingClientRect();
     const clickWx = centerWx + (event.clientX - rect.left - halfW);
     const clickWy = centerWy + (event.clientY - rect.top - halfH);
-    const nextLat = roundGeoCoord(worldYToLat(clickWy, zoom));
-    const nextLon = roundGeoCoord(worldXToLon(clickWx, zoom));
+    const nextLat = roundGeoCoord(worldYToLat(clickWy, clampedZoom));
+    const nextLon = roundGeoCoord(worldXToLon(clickWx, clampedZoom));
+    lastEmittedRef.current = { lat: nextLat, lon: nextLon };
+    clearSearch();
     onSelect(nextLat, nextLon);
-    setStatus(`Pinned ${nextLat.toFixed(6)}, ${nextLon.toFixed(6)}`);
+    setStatus("Origin updated from 2D map.");
   };
 
   const handleWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
@@ -157,73 +185,68 @@ export function WorldOriginMapPicker({
     setZoom((prev) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, prev + (event.deltaY < 0 ? 1 : -1))));
   };
 
-  const credit = geocoderAttribution();
+  const basemapMeta = BASEMAPS[basemapStyle];
+  const credit = { label: basemapMeta.creditLabel, href: basemapMeta.creditHref };
 
   return (
-    <div
-      className="flex flex-col gap-2 rounded-(--radius) border border-border bg-card-nested p-2.5"
-      data-testid="world-origin-map-picker"
-    >
-      <div className="relative flex items-center gap-1.5">
-        <div className="relative min-w-0 flex-1">
-          <Input
-            type="text"
-            inputMode="search"
-            aria-label="Search address on 2D map"
-            placeholder="Search address or place…"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.currentTarget.value);
-              setStatus("");
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowDown" && suggestions.length) {
-                event.preventDefault();
-                setSuggestionsOpen(true);
-                setActiveIndex((index) => (index + 1) % suggestions.length);
-              } else if (event.key === "ArrowUp" && suggestions.length) {
-                event.preventDefault();
-                setSuggestionsOpen(true);
-                setActiveIndex((index) => (index <= 0 ? suggestions.length - 1 : index - 1));
-              } else if (event.key === "Enter") {
-                event.preventDefault();
-                const picked = suggestions[activeIndex];
-                if (suggestionsOpen && activeIndex >= 0 && picked) applyResult(picked);
-                else void runSearch();
-              } else if (event.key === "Escape") {
-                setSuggestionsOpen(false);
-              }
-            }}
-            className="h-8 pr-7"
-            data-testid="world-origin-search-input"
-          />
-          {query ? (
-            <button
-              type="button"
-              aria-label="Clear address search"
-              onClick={() => {
-                setQuery("");
-                setSuggestions([]);
-                setSuggestionsOpen(false);
-                setStatus("");
-              }}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-(--radius) p-0.5 text-muted-foreground hover:text-foreground"
-            >
-              <XIcon aria-hidden="true" className="size-3.5" />
-            </button>
-          ) : null}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          aria-label="Search address"
-          disabled={searching || !query.trim()}
-          onClick={() => void runSearch()}
-          data-testid="world-origin-search-submit"
-        >
-          <MagnifyingGlassIcon aria-hidden="true" />
-        </Button>
+    <div className="flex flex-col gap-2 border-t border-border p-4" data-testid="world-origin-map-picker">
+      <div className="relative">
+        <Input
+          type="text"
+          size="sm"
+          inputMode="search"
+          aria-label="Search address, coordinates, or Google Maps URL"
+          placeholder="Address, lat/lon, or Google Maps URL…"
+          value={query}
+          startAdornment={<MagnifyingGlassIcon aria-hidden="true" />}
+          endAdornment={
+            query ? (
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label="Clear address search"
+                onClick={() => {
+                  setQuery("");
+                  setSuggestions([]);
+                  setSuggestionsOpen(false);
+                  setStatus("");
+                }}
+              >
+                <XIcon aria-hidden="true" />
+              </Button>
+            ) : undefined
+          }
+          onPaste={(event) => {
+            const pasted = event.clipboardData.getData("text");
+            if (pasted && resolvePaste(pasted)) {
+              event.preventDefault();
+            }
+          }}
+          onChange={(event) => {
+            setQuery(event.currentTarget.value);
+            setStatus("");
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" && suggestions.length) {
+              event.preventDefault();
+              setSuggestionsOpen(true);
+              setActiveIndex((index) => (index + 1) % suggestions.length);
+            } else if (event.key === "ArrowUp" && suggestions.length) {
+              event.preventDefault();
+              setSuggestionsOpen(true);
+              setActiveIndex((index) => (index <= 0 ? suggestions.length - 1 : index - 1));
+            } else if (event.key === "Enter") {
+              event.preventDefault();
+              const picked = suggestions[activeIndex];
+              if (suggestionsOpen && activeIndex >= 0 && picked) applyResult(picked);
+              else void runSearch();
+            } else if (event.key === "Escape") {
+              setSuggestionsOpen(false);
+            }
+          }}
+          data-testid="world-origin-search-input"
+        />
         {suggestionsOpen && suggestions.length ? (
           <div
             role="listbox"
@@ -289,7 +312,7 @@ export function WorldOriginMapPicker({
             variant="ghost"
             size="icon-sm"
             aria-label="Zoom in map"
-            onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + 1))}
+            onClick={() => setZoom((z) => Math.min(effectiveMaxZoom, z + 1))}
             style={{
               backgroundColor: "rgba(18, 20, 24, 0.9)",
               color: "#ffffff",
@@ -326,20 +349,21 @@ export function WorldOriginMapPicker({
         </a>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-0.5">
+      <div className="flex flex-col justify-between gap-2">
         <p className="m-0 min-w-0 flex-1 text-xs text-muted-foreground">
-          {status || "Drag to pan, scroll to zoom, click map or search to set coordinates."}
+          {status || "Drag to pan · Scroll to zoom · Click map or paste a Google Maps URL."}
         </p>
         {onApply ? (
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-2 min-w-0 w-full">
             {appliedGeo ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-w-0 flex-1"
                 onClick={() => {
                   onApply(null);
-                  setStatus("2D map removed from 3D floor.");
+                  setStatus("2D map cleared.");
                 }}
                 data-testid="world-origin-clear-map"
               >
@@ -349,10 +373,11 @@ export function WorldOriginMapPicker({
             <Button
               type="button"
               size="sm"
+              className="min-w-0 flex-1"
               disabled={!hasOrigin}
               onClick={() => {
                 onApply({ lat, lon });
-                setStatus("Applied 2D map underneath 3D World.");
+                setStatus("2D map applied beneath the 3D World.");
               }}
               data-testid="world-origin-apply-map"
             >

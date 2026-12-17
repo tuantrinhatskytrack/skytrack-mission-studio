@@ -2,16 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import type { WorldRevisionParams, WorldVec3 } from "@/domain/world-management";
-import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
+import type { WorldEditorViewportProps } from "./world-editor-viewport-types";
 import {
   collisionAtLocalPoint,
+  computeGroundCenterOffset,
   createGridCardinalLabels,
   disposeTree,
   mountWorldAssetLoader,
   syncView,
-  type Mode,
-  type Step,
   type ViewRuntime,
   type ViewState,
 } from "./world-editor-viewport-scene";
@@ -37,28 +35,14 @@ export function WorldEditorViewport({
   collision = false,
   scalePoints = [],
   appliedBasemapGeo = null,
+  basemapStyle = "basic",
+  onBasemapStyleChange,
   onSpawn,
   onPickPoint,
   onGroundTransform,
+  centerGroundRef,
   fillViewport = false,
-}: {
-  world: WorkspaceWorldRecord;
-  params: WorldRevisionParams;
-  mode?: Mode;
-  step?: Step;
-  collision?: boolean;
-  scalePoints?: WorldVec3[];
-  appliedBasemapGeo?: { lat: number; lon: number } | null;
-  onSpawn?: (point: WorldVec3, hasCollision: boolean) => void;
-  onPickPoint?: (point: WorldVec3) => void;
-  onGroundTransform?: (
-    transform: Pick<
-      WorldRevisionParams,
-      "groundOffsetX" | "groundOffsetY" | "groundOffsetZ" | "groundRollDeg" | "groundTiltDeg" | "groundYawDeg"
-    >,
-  ) => void;
-  fillViewport?: boolean;
-}) {
+}: WorldEditorViewportProps) {
   const host = useRef<HTMLDivElement>(null);
   const spawnPinRef = useRef<HTMLDivElement>(null);
   const runtime = useRef<ViewRuntime | null>(null);
@@ -351,9 +335,26 @@ export function WorldEditorViewport({
       controls: view.controls,
       viewportEl: element,
       geo: appliedBasemapGeo,
+      basemapStyle,
       onLoaded: () => renderRequestRef.current(),
     });
-  }, [appliedBasemapGeo]);
+  }, [appliedBasemapGeo, basemapStyle]);
+
+  useEffect(() => {
+    if (!centerGroundRef) return;
+    centerGroundRef.current = () => {
+      const view = runtime.current;
+      if (!view) return null;
+      const offset = computeGroundCenterOffset(view);
+      view.controls.target.set(0, 0, 0);
+      view.controls.update();
+      renderRequestRef.current();
+      return { groundOffsetX: offset.x, groundOffsetY: offset.y };
+    };
+    return () => {
+      centerGroundRef.current = null;
+    };
+  }, [centerGroundRef]);
 
   return (
     <figure
@@ -362,6 +363,9 @@ export function WorldEditorViewport({
       <WorldEditorViewportOverlays
         orientation={orientation}
         showCompassDial={true}
+        showBasemapSwitcher={Boolean(appliedBasemapGeo)}
+        basemapStyle={basemapStyle}
+        onBasemapStyleChange={onBasemapStyleChange}
         scaleReading={scaleReading}
         unitSystem={unitSystem}
         spawnPinRef={spawnPinRef}
