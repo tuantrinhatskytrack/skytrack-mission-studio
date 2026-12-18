@@ -97,17 +97,7 @@ export function WorldEditorViewportOverlays({
           />
         </div>
       ) : null}
-      {showCompassDial ? (
-        <CompassDial
-          heading={orientation.heading}
-          interactive
-          onOrbitBy={onOrbitBy}
-          onOrbitEnd={onOrbitEnd}
-          onResetNorth={onResetNorth}
-          className="absolute bottom-3 right-16 z-10"
-        />
-      ) : null}
-      <div className="pointer-events-auto absolute bottom-3 right-3 z-10 flex flex-col items-end gap-2">
+      <div className="pointer-events-auto absolute bottom-3 right-3 z-10 flex flex-col justify-center items-center gap-2">
         <Toolbar orientation="vertical" aria-label="World viewport controls">
           <ToolbarButton size="icon" type="button" aria-label="Zoom in" title="Zoom in" onClick={onZoomIn}>
             <MagnifyingGlassPlusIcon aria-hidden="true" />
@@ -171,6 +161,16 @@ export function WorldEditorViewportOverlays({
               </PopoverPortal>
             </Popover>
           </Toolbar>
+        ) : null}
+        {showCompassDial ? (
+          <CompassDial
+            heading={orientation.heading}
+            interactive
+            onOrbitBy={onOrbitBy}
+            onOrbitEnd={onOrbitEnd}
+            onResetNorth={onResetNorth}
+            // className='absolute bottom-3 right-16 z-10'
+          />
         ) : null}
       </div>
     </>

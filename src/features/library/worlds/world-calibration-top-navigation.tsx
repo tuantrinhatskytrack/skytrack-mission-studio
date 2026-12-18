@@ -12,6 +12,8 @@ export function WorldCalibrationTopNavigation({
   account,
   dirty,
   saving,
+  readOnly = false,
+  reconstructionLocked = false,
   onBackToWorlds,
   onEditName,
   onDeleteWorld,
@@ -23,6 +25,8 @@ export function WorldCalibrationTopNavigation({
   account?: WorkbenchTopBarAccount;
   dirty: boolean;
   saving: boolean;
+  readOnly?: boolean;
+  reconstructionLocked?: boolean;
   onBackToWorlds: () => void;
   onEditName: () => void;
   onDeleteWorld: () => void;
@@ -82,8 +86,13 @@ export function WorldCalibrationTopNavigation({
       }
       actions={
         <div className="flex shrink-0 items-center gap-2">
-          <SplitButton variant="outline" size="default" aria-label="Export world">
-            <SplitButtonAction disabled={saving} onClick={onExportModel}>
+          <SplitButton
+            variant="outline"
+            size="default"
+            disabled={saving || reconstructionLocked}
+            aria-label="Export world"
+          >
+            <SplitButtonAction disabled={saving || reconstructionLocked} onClick={onExportModel}>
               Export (.GLB)
             </SplitButtonAction>
             <Menu>
@@ -100,6 +109,7 @@ export function WorldCalibrationTopNavigation({
           </SplitButton>
           <Button
             variant="outline"
+            disabled={readOnly}
             onClick={onEditName}
             aria-label="Rename World"
             title="Rename World"
@@ -108,7 +118,12 @@ export function WorldCalibrationTopNavigation({
             <PencilSimpleIcon aria-hidden="true" /> Edit
           </Button>
           {world.syncStatus !== "synced" ? (
-            <Button variant="outline" disabled={dirty} onClick={onSync} data-testid="world-topbar-sync">
+            <Button
+              variant="outline"
+              disabled={dirty || readOnly || reconstructionLocked}
+              onClick={onSync}
+              data-testid="world-topbar-sync"
+            >
               <CloudArrowUpIcon aria-hidden="true" /> Sync to Workspace
             </Button>
           ) : null}
@@ -116,14 +131,19 @@ export function WorldCalibrationTopNavigation({
             <MenuTrigger
               aria-label="More world actions"
               data-testid="world-topbar-more"
-              render={<Button type="button" variant="outline" size="icon" />}
+              render={<Button type="button" variant="outline" size="icon" disabled={readOnly} />}
             >
               <DotsThreeIcon aria-hidden="true" weight="bold" />
             </MenuTrigger>
             <MenuPortal>
               <MenuPositioner side="bottom" align="end" sideOffset={4}>
                 <MenuPopup aria-label="World actions">
-                  <MenuItem variant="destructive" data-testid="world-topbar-delete" onClick={onDeleteWorld}>
+                  <MenuItem
+                    variant="destructive"
+                    disabled={readOnly}
+                    data-testid="world-topbar-delete"
+                    onClick={onDeleteWorld}
+                  >
                     Delete World
                   </MenuItem>
                 </MenuPopup>
