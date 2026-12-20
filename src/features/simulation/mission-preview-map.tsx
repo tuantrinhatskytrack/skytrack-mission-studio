@@ -1,3 +1,4 @@
+import { AirplaneTakeoffIcon } from "@phosphor-icons/react";
 import {
   getMissionHome,
   getMissionLandingPoint,
@@ -237,9 +238,10 @@ export default function MissionPreviewMap({
                 data-testid={group.includesPrimary ? "ms-preview-home-marker" : `ms-preview-home-marker-${group.key}`}
                 transform={`translate(${p.x} ${p.y})`}
               >
-                <circle r="9" stroke={stroke} className="fill-(--card) stroke-(--primary) stroke-2" />
+                <circle r="15" stroke={stroke} className="fill-(--primary) stroke-(--background) stroke-2" />
+                <AirplaneTakeoffIcon x={-12} y={-12} size={24} className="text-(--primary-foreground)" />
                 <text
-                  x="12"
+                  x="18"
                   y="4"
                   className="fill-(--foreground) [font:700_0.625rem/1_system-ui,sans-serif] [paint-order:stroke] stroke-(--background) stroke-[3px]"
                 >
@@ -250,9 +252,10 @@ export default function MissionPreviewMap({
           })
         ) : (
           <g data-testid="ms-preview-home-marker" transform={`translate(${homePosition.x} ${homePosition.y})`}>
-            <circle r="10" className="fill-(--card) stroke-(--primary) stroke-2" />
+            <circle r="15" className="fill-(--primary) stroke-(--background) stroke-2" />
+            <AirplaneTakeoffIcon x={-12} y={-12} size={24} className="text-(--primary-foreground)" />
             <text
-              x="12"
+              x="18"
               y="4"
               className="fill-(--foreground) [font:700_0.625rem/1_system-ui,sans-serif] [paint-order:stroke] stroke-(--background) stroke-[3px]"
             >
@@ -291,7 +294,7 @@ export default function MissionPreviewMap({
                 <text
                   x="14"
                   y="4"
-                  className="fill-(--foreground) [font:700_0.625rem/1_system-ui,sans-serif] [paint-order:stroke] stroke-(--background) stroke-[3px]"
+                  className="fill-foreground [font:700_0.625rem/1_system-ui,sans-serif] [paint-order:stroke] stroke-background stroke-[3px]"
                 >
                   {marker.droneName}
                 </text>
@@ -300,12 +303,6 @@ export default function MissionPreviewMap({
           );
         })}
       </svg>
-      <span
-        className="absolute left-2.5 bottom-2 py-1 px-1.75 rounded-(--radius) bg-[color-mix(in_srgb,var(--card)_92%,transparent)] text-muted-foreground text-[0.625rem]"
-        data-testid="ms-preview-map-caption"
-      >
-        {isMultiDrone ? `Fleet overview · ${droneRoutes.length} drones` : "Route overview · photo points highlighted"}
-      </span>
     </div>
   );
 }

@@ -13,6 +13,8 @@ import { distanceFromDisplay, distanceToDisplay, distanceUnit, useMeasurementSys
 import {
   hasSequenceDrag,
   readSequenceDragItem,
+  SEQUENCE_ROW_LEADING_BADGE_CLASS,
+  SEQUENCE_ROW_LEADING_SLOT_CLASS,
   SEQUENCE_LIST_ITEM_CLASS,
   sequenceDropPosition,
   writeSequenceDragItem,
@@ -34,6 +36,7 @@ export function WaypointRow(props: {
   isLastSequenceRow: boolean;
   grabbed: boolean;
   mission: StudioMission;
+  worldType: "2D" | "3D";
   selected: boolean;
   onSelect: (sel: SceneSelection | null) => void;
   onUpdateMission: (next: StudioMission, label?: string) => void;
@@ -65,6 +68,7 @@ export function WaypointRow(props: {
     isLastSequenceRow,
     grabbed,
     mission,
+    worldType,
     selected,
     onSelect,
     onUpdateMission,
@@ -192,7 +196,7 @@ export function WaypointRow(props: {
       </SkyTooltip>
       <button
         type="button"
-        className="flex-[0_0_auto] min-w-7.5 p-0 inline-flex items-center justify-center bg-transparent cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1"
+        className={`${SEQUENCE_ROW_LEADING_SLOT_CLASS} p-0 inline-flex items-center justify-center bg-transparent cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1`}
         aria-pressed={selected}
         aria-label={`Select waypoint ${wp.seq}`}
         onClick={() => onSelect(selected ? null : { kind: "waypoint", id: wp.id })}
@@ -200,14 +204,14 @@ export function WaypointRow(props: {
         <Badge
           count={wp.seq}
           status="default"
-          className="w-full rounded-(--radius)"
+          className={SEQUENCE_ROW_LEADING_BADGE_CLASS}
           // className="h-7 min-w-7.5 rounded-(--radius) px-1 text-xs font-semibold normal-case tracking-normal text-muted-foreground"
         />
       </button>
       <div className="flex-[1_1_0] flex flex-row gap-3 pl-1 min-w-0" data-testid="ms-seq-fields">
         <CompactAxisField
-          label={`Waypoint ${wp.seq} X (${unit})`}
-          short="X"
+          label={`Waypoint ${wp.seq} ${worldType === "2D" ? "latitude" : "X"} (${unit})`}
+          short={worldType === "2D" ? "LAT" : "X"}
           value={distanceToDisplay(wp.x, unitSystem)}
           className="flex-[1_1_0] min-w-0"
           min={distanceToDisplay(-500, unitSystem)}
@@ -217,8 +221,8 @@ export function WaypointRow(props: {
           onChange={(v) => patchWaypoint({ x: distanceFromDisplay(v, unitSystem) })}
         />
         <CompactAxisField
-          label={`Waypoint ${wp.seq} Y (${unit})`}
-          short="Y"
+          label={`Waypoint ${wp.seq} ${worldType === "2D" ? "longitude" : "Y"} (${unit})`}
+          short={worldType === "2D" ? "LON" : "Y"}
           value={distanceToDisplay(wp.y, unitSystem)}
           className="flex-[1_1_0] min-w-0"
           min={distanceToDisplay(-500, unitSystem)}
@@ -229,7 +233,7 @@ export function WaypointRow(props: {
         />
         <CompactAxisField
           label={`Waypoint ${wp.seq} altitude (${unit})`}
-          short="Z"
+          short={worldType === "2D" ? "ALT" : "Z"}
           value={distanceToDisplay(wp.z, unitSystem)}
           className="flex-[1_1_0] min-w-0"
           min={distanceToDisplay(0, unitSystem)}

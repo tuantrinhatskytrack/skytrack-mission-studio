@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CaretRightIcon, InfoIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, InfoIcon } from "@phosphor-icons/react";
 import { Button } from "skytrack-ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "skytrack-ui/collapsible";
 import {
@@ -11,7 +11,6 @@ import {
   getMockReconGsdCmPerPx,
 } from "@/domain/mission-model";
 import { resolveDroneCameraProfile } from "@/shared/drone-camera";
-import { SkyTooltip } from "@/ui/components/sky-tooltip";
 import {
   distanceToDisplay,
   distanceUnit,
@@ -29,7 +28,7 @@ export function ReconSettingsPage({
   value,
   cameraProfile,
   onChange,
-  onBack,
+  onBack: _onBack,
   onCancel,
   onSave,
 }: {
@@ -50,14 +49,14 @@ export function ReconSettingsPage({
     >
       <header className="sticky top-0 z-2 w-full min-w-0 border-b border-border bg-card p-4">
         <div className="flex min-w-0 items-center gap-2">
-          <SkyTooltip>
+          {/* <SkyTooltip>
             <Button size="icon-sm" variant="ghost" aria-label="Back to design" onClick={onBack}>
               <ArrowLeftIcon aria-hidden="true" />
             </Button>
-          </SkyTooltip>
-          <h2 className="m-0 min-w-0 text-lg font-semibold">
+          </SkyTooltip> */}
+          <div className="m-0 min-w-0 text-lg font-semibold">
             {target.kind === "area" ? "Area reconnaissance settings" : "Route reconnaissance settings"}
-          </h2>
+          </div>
         </div>
       </header>
       <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-4">

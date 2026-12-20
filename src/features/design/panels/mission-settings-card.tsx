@@ -172,7 +172,7 @@ export default function MissionSettingsCard({
               step={0.01}
               format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
             >
-              <NumberFieldGroup showSteppers={false} className="w-full max-w-50">
+              <NumberFieldGroup showSteppers={false}>
                 <NumberFieldInput
                   aria-labelledby="ms-takeoff-label"
                   data-testid="ms-takeoff-input"
@@ -196,11 +196,7 @@ export default function MissionSettingsCard({
                 onUpdateMission({ ...mission, safetyMode: mode }, "Safety options updated.");
               }}
             >
-              <SelectTrigger
-                aria-labelledby="ms-safety-label"
-                data-testid="ms-safety-select"
-                className="w-full max-w-50"
-              >
+              <SelectTrigger aria-labelledby="ms-safety-label" data-testid="ms-safety-select">
                 <SelectValue />
                 <SelectIcon />
               </SelectTrigger>
