@@ -14,6 +14,7 @@ import { missionGroundElevation, missionRenderedHeight } from "./mission-ground-
 import { createMissionSceneHandle } from "./mission-scene-handle";
 import { startMissionSceneRuntime } from "./scene-viewer-runtime";
 import { fitMission } from "./scene-fit-mission";
+import { DEFAULT_3D_CAMERA_HEADING_RAD, DEFAULT_3D_CAMERA_PITCH_RAD } from "@/shared/scene-camera";
 import { useMissionSceneWorldLayers } from "./use-mission-scene-world-layers";
 import { mapRenderResolutionScale } from "./map-render-quality";
 import { zoomSceneCameraSafely } from "./scene-camera-zoom";
@@ -33,8 +34,10 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
     tool,
     selection,
     simActive,
+    simulationRunning = false,
     clockRef,
     previewPositionRef,
+    previewFleetPositionsRef,
     previewCaptureRef,
     plan,
     reducedMotion,
@@ -87,7 +90,7 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
   toolRef.current = tool;
   const handleHomeCursorMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const marker = homeCursorRef.current;
-    if (!marker || toolRef.current !== "home") return;
+    if (!marker || (toolRef.current !== "home" && toolRef.current !== "land")) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     marker.style.left = `${event.clientX - bounds.left}px`;
     marker.style.top = `${event.clientY - bounds.top}px`;
@@ -104,6 +107,17 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
   selectionRef.current = selection;
   const simActiveRef = useRef(simActive);
   simActiveRef.current = simActive;
+  const simulationRunningRef = useRef(simulationRunning);
+  simulationRunningRef.current = simulationRunning;
+  const followDroneYawRef = useRef(false);
+  const followDroneYawStartRef = useRef(false);
+  const followDroneIdRef = useRef<string | null>(null);
+  const followDroneYawListenersRef = useRef(new Set<(enabled: boolean) => void>());
+  const handleFollowDroneYawChange = useCallback((enabled: boolean) => {
+    followDroneYawRef.current = enabled;
+    followDroneYawStartRef.current = enabled;
+    followDroneYawListenersRef.current.forEach((listener) => listener(enabled));
+  }, []);
   const planRef = useRef(plan);
   planRef.current = plan;
   const reducedRef = useRef(reducedMotion);
@@ -382,7 +396,7 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
-    if (tool === "home" && status === "ready") {
+    if ((tool === "home" || tool === "land") && status === "ready") {
       if (viewerRef.current && !viewerRef.current.isDestroyed()) {
         viewerRef.current.canvas.style.cursor = "none";
       }
@@ -436,6 +450,12 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
     if (!viewer || !Cesium || viewer.isDestroyed() || status !== "ready") return;
     viewer.resolutionScale = mapRenderResolutionScale(readMissionDesignPreferences().mapRenderQuality);
     viewer.scene.requestRender();
+    const syncResolutionScale = () => {
+      if (viewer.isDestroyed()) return;
+      viewer.resolutionScale = mapRenderResolutionScale(readMissionDesignPreferences().mapRenderQuality);
+      viewer.scene.requestRender();
+    };
+    window.addEventListener("resize", syncResolutionScale);
     const controller = viewer.scene.screenSpaceCameraController;
     const priorZoomEnabled = controller.enableZoom;
     controller.enableZoom = false;
@@ -466,6 +486,7 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
       passive: false,
     });
     return () => {
+      window.removeEventListener("resize", syncResolutionScale);
       viewer.canvas.removeEventListener("wheel", handleWheel, true);
       if (!viewer.isDestroyed()) controller.enableZoom = priorZoomEnabled;
     };
@@ -484,8 +505,8 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
   }, [status, searchMarker, mission]);
   /* Compass cube orientation updates on camera change, gestures, and snaps. */
   const [orientation, setOrientation] = useState({
-    heading: 0.6,
-    pitch: -0.62,
+    heading: mission.worldType === "2D" ? 0.6 : DEFAULT_3D_CAMERA_HEADING_RAD,
+    pitch: mission.worldType === "2D" ? -0.62 : DEFAULT_3D_CAMERA_PITCH_RAD,
   });
   const snapFnRef = useRef<(snap: MissionCubeSnap) => void>(() => undefined);
   const orbitByRef = useRef<(dx: number, dy: number) => void>(() => undefined);
@@ -505,6 +526,10 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
       missionRef,
       worldTerrainTrianglesRef,
       planRef,
+      followDroneYawRef,
+      followDroneYawStartRef,
+      followDroneIdRef,
+      followDroneYawListenersRef,
       reducedRef,
       clockRef,
       topDownRef,
@@ -527,6 +552,11 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
         cesiumRef,
         missionRef,
         simActiveRef,
+        simulationRunningRef,
+        followDroneYawRef,
+        followDroneYawStartRef,
+        followDroneIdRef,
+        onManualCameraControl: () => handleFollowDroneYawChange(false),
         planRef,
         reducedRef,
         gestureModeRef,
@@ -539,6 +569,7 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
         settleRef,
         previewCaptureRef,
         previewPositionRef,
+        previewFleetPositionsRef,
         clockRef,
         editControlsRef,
         editState: {
@@ -594,6 +625,7 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
             navigationInstructionsInitiallyVisible: false,
             requestRenderMode: true,
             maximumRenderTimeChange: Number.POSITIVE_INFINITY,
+            useBrowserRecommendedResolution: false,
             msaaSamples: 4,
             contextOptions: { webgl: { alpha: true } },
             showRenderLoopErrors: false,
@@ -627,7 +659,16 @@ const ForwardedMissionScene = forwardRef<MissionSceneHandle, MissionSceneProps>(
     settleRef.current = 90;
     if (hostRef.current) hostRef.current.dataset.entities = String(viewer.entities.values.length);
     revalidateWaypointGroundGuideRef.current(mission);
-  }, [mission, selection, simActive, status, showAreaSurface, worldModelScene.active, preferencesRevision]);
+  }, [
+    mission,
+    selection,
+    simActive,
+    status,
+    showAreaSurface,
+    worldModelScene.active,
+    worldModelScene.loading,
+    preferencesRevision,
+  ]);
 
   /* Draft cursor/ruler changes refresh only draft-owned entities. */
   useEffect(() => {

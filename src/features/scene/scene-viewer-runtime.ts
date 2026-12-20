@@ -2,6 +2,7 @@ import type { Viewer } from "cesium";
 import { installSceneEntityFrameLoop } from "./scene-viewer-entities";
 import type { StudioMission } from "@/domain/mission-model";
 import type { SimPlan } from "@/features/simulation/simulation";
+import type { PreviewDronePose } from "@/features/simulation/mission-preview-model";
 import { resolveMissionSnap, type MissionCubeSnap } from "./mission-compass-model";
 import { readMissionDesignPreferences } from "@/shared/mission-design-preferences";
 import { mapRenderResolutionScale } from "./map-render-quality";
@@ -23,6 +24,11 @@ interface SceneRuntimeArgs {
   cesiumRef: MutableRef<CesiumNS | null>;
   missionRef: MutableRef<StudioMission>;
   simActiveRef: MutableRef<boolean>;
+  simulationRunningRef: MutableRef<boolean>;
+  followDroneYawRef: MutableRef<boolean>;
+  followDroneYawStartRef: MutableRef<boolean>;
+  followDroneIdRef: MutableRef<string | null>;
+  onManualCameraControl: () => void;
   planRef: MutableRef<SimPlan | null>;
   reducedRef: MutableRef<boolean>;
   gestureModeRef: MutableRef<string>;
@@ -35,6 +41,7 @@ interface SceneRuntimeArgs {
   settleRef: MutableRef<number>;
   previewCaptureRef: { current: string | null };
   previewPositionRef: { current: { x: number; y: number; z: number } | null };
+  previewFleetPositionsRef?: { current: PreviewDronePose[] };
   clockRef: { current: number };
   editState: SceneEditState;
   editControlsRef: MutableRef<SceneEditControls | null>;
@@ -56,6 +63,11 @@ export function startMissionSceneRuntime(args: SceneRuntimeArgs): (() => void) |
     cesiumRef,
     missionRef,
     simActiveRef,
+    simulationRunningRef,
+    followDroneYawRef,
+    followDroneYawStartRef,
+    followDroneIdRef,
+    onManualCameraControl,
     planRef,
     reducedRef,
     gestureModeRef,
@@ -68,6 +80,7 @@ export function startMissionSceneRuntime(args: SceneRuntimeArgs): (() => void) |
     settleRef,
     previewCaptureRef,
     previewPositionRef,
+    previewFleetPositionsRef,
     clockRef,
     editState,
     editControlsRef,
@@ -223,6 +236,7 @@ export function startMissionSceneRuntime(args: SceneRuntimeArgs): (() => void) |
         orbitByRef,
         orbitEndRef,
         topDownRef,
+        onManualCameraControl,
         edit: editCtl,
       });
       /* Listener order matches the original: camera pointer/keyboard
@@ -292,9 +306,18 @@ export function startMissionSceneRuntime(args: SceneRuntimeArgs): (() => void) |
         renderedPreviewCaptureRef,
         renderedPreviewMissionRef,
         previewPositionRef,
+        previewFleetPositionsRef,
+        followDroneIdRef,
         simActiveRef,
+        simulationRunningRef,
         reducedRef,
         clockRef,
+        onSimulationPose: (position, heading) => {
+          if (!followDroneYawRef.current || !simulationRunningRef.current) return;
+          const enterChaseView = followDroneYawStartRef.current;
+          const applied = cameraCtl.followDronePose(position, heading, enterChaseView);
+          if (enterChaseView && applied) followDroneYawStartRef.current = false;
+        },
         getDroneModel: () => droneModel,
         getDroneModelState: () => droneModelState,
       });

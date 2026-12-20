@@ -32,7 +32,7 @@ interface KeyboardState {
   codeView: boolean;
   draftCursor: EnuPoint | null;
   hasPlan: boolean;
-  lidarOn: boolean;
+  sensorPreviewOn: boolean;
   mission: StudioMission;
   pending: PendingPoint[];
   pendingShape: "polygon" | "cylinder";
@@ -56,7 +56,7 @@ interface KeyboardActions {
   say: (message: string) => void;
   setCloseDraftAtStart: (value: boolean) => void;
   setDraftCursor: (value: EnuPoint | null) => void;
-  setLidarOn: Dispatch<SetStateAction<boolean>>;
+  setSensorPreviewOn: Dispatch<SetStateAction<boolean>>;
   setPending: Dispatch<SetStateAction<PendingPoint[]>>;
   setPendingShape: (value: "polygon" | "cylinder") => void;
   setRightOpen: Dispatch<SetStateAction<boolean>>;
@@ -228,6 +228,23 @@ export function useMissionKeyboard(state: KeyboardState, actions: KeyboardAction
             commands.say("Home tool — click the scene to place the drone Home point.");
           }
           break;
+        case "l":
+        case "L":
+          if (current.stage === "design") {
+            commands.setTool("land");
+            commands.setPending([]);
+            commands.setDraftCursor(null);
+            commands.setCloseDraftAtStart(false);
+            commands.say("Land tool — click the scene to place a custom Land point, or leave unset to return Home.");
+          } else if (current.stage === "simulation") {
+            if (current.codeView) {
+              commands.setSimTab("console");
+              commands.say("Console tab.");
+            } else {
+              commands.say("Console needs Code mode — enable Code view in Design first.");
+            }
+          }
+          break;
         case "r":
         case "R":
           if (current.stage === "design") {
@@ -288,22 +305,11 @@ export function useMissionKeyboard(state: KeyboardState, actions: KeyboardAction
         case "E":
           if (current.stage === "simulation") commands.setSimTab("events");
           break;
-        case "l":
-        case "L":
-          if (current.stage === "simulation") {
-            if (current.codeView) {
-              commands.setSimTab("console");
-              commands.say("Console tab.");
-            } else {
-              commands.say("Console needs Code mode — enable Code view in Design first.");
-            }
-          }
-          break;
         case "v":
         case "V":
           if (current.stage === "simulation") {
-            commands.setLidarOn((value) => !value);
-            commands.say(current.lidarOn ? "LiDAR preview hidden." : "LiDAR preview shown.");
+            commands.setSensorPreviewOn((value) => !value);
+            commands.say(current.sensorPreviewOn ? "Sensor preview hidden." : "Sensor preview shown.");
           }
           break;
         case "+":

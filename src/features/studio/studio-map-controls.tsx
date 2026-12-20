@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   CrosshairIcon,
   DownloadSimpleIcon,
@@ -7,7 +8,21 @@ import {
   StackIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { FieldDescription, FieldLabel, FieldRoot } from "skytrack-ui/field";
 import { CheckboxIndicator, CheckboxRoot } from "skytrack-ui/checkbox";
+import {
+  Select,
+  SelectIcon,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectList,
+  SelectPopup,
+  SelectPortal,
+  SelectPositioner,
+  SelectTrigger,
+  SelectValue,
+} from "skytrack-ui/select";
 import {
   Popover,
   PopoverArrow,
@@ -15,14 +30,16 @@ import {
   PopoverPopup,
   PopoverPortal,
   PopoverPositioner,
+  PopoverTitle,
   PopoverTrigger,
 } from "skytrack-ui/popover";
 import { Button } from "skytrack-ui/button";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "skytrack-ui/slider";
+import { Switch, SwitchThumb } from "skytrack-ui/switch";
 import { Toolbar, ToolbarButton, ToolbarSeparator } from "skytrack-ui/toolbar";
 import type { MissionSceneHandle } from "@/features/scene/mission-scene";
 import type { MissionBasemapStyle } from "@/features/scene/basemaps";
-import type { StudioMission } from "@/domain/mission-model";
+import { MISSION_DRONE_COLOR_HEX, type MissionDroneEntry, type StudioMission } from "@/domain/mission-model";
 import { SkyTooltip } from "@/ui/components/sky-tooltip";
 import MapControlTooltip from "@/ui/components/map-control-tooltip";
 import { BasemapPickerGrid } from "@/ui/components/basemap-picker-grid";
@@ -34,7 +51,7 @@ export type { DroneChoice } from "./mission-context-cards";
 
 interface StudioMapControlsProps {
   worldType: StudioMission["worldType"];
-  worldName: string;
+  drones?: MissionDroneEntry[];
   sceneRef: { current: MissionSceneHandle | null };
   addressSearch: ReturnType<typeof useAddressSearch>;
   onAnnounce: (message: string) => void;
@@ -53,7 +70,7 @@ interface StudioMapControlsProps {
 
 export function StudioMapControls({
   worldType,
-  worldName,
+  drones = [],
   sceneRef,
   addressSearch,
   onAnnounce,
@@ -69,12 +86,44 @@ export function StudioMapControls({
   basemapStyle,
   onBasemapStyleChange,
 }: StudioMapControlsProps) {
+  const [followDroneYaw, setFollowDroneYaw] = useState(false);
+  const [followDroneId, setFollowDroneId] = useState<string | null>(null);
+  const activeFollowDrone = (followDroneId && drones.find((drone) => drone.id === followDroneId)) || drones[0] || null;
+
+  const handleFollowDroneYawChange = (enabled: boolean) => {
+    setFollowDroneYaw(enabled);
+    sceneRef.current?.setFollowDroneId?.(activeFollowDrone?.id ?? null);
+    sceneRef.current?.setFollowDroneYaw(enabled);
+  };
+
+  const handleFollowDroneTargetChange = (droneId: string) => {
+    setFollowDroneId(droneId);
+    sceneRef.current?.setFollowDroneId?.(droneId);
+  };
+
+  useEffect(() => {
+    if (activeFollowDrone?.id && followDroneId && !drones.some((drone) => drone.id === followDroneId)) {
+      setFollowDroneId(activeFollowDrone.id);
+      sceneRef.current?.setFollowDroneId?.(activeFollowDrone.id);
+    }
+  }, [activeFollowDrone?.id, drones, followDroneId, sceneRef]);
+
+  useEffect(() => sceneRef.current?.subscribeFollowDroneYawChanged(setFollowDroneYaw), [sceneRef]);
+
+  useEffect(() => {
+    if (!stageIsDesign) return;
+    setFollowDroneYaw(false);
+    sceneRef.current?.setFollowDroneYaw(false);
+  }, [sceneRef, stageIsDesign]);
+
   return (
     <div
-      className=" [.ms-scene-wrap.has-alt-ruler_&]:right-8 absolute left-3 right-3 bottom-3 z-5 pointer-events-none flex flex-col items-end gap-2.5 *:pointer-events-auto"
+      className=" [.ms-scene-wrap.has-alt-ruler_&]:right-8 pointer-events-none flex flex-col items-end gap-2.5 *:pointer-events-auto"
       data-testid="ms-control-groups"
     >
-      {worldType === "2D" ? <AddressSearchControls controller={addressSearch} onAnnounce={onAnnounce} /> : null}
+      {stageIsDesign && worldType === "2D" ? (
+        <AddressSearchControls controller={addressSearch} onAnnounce={onAnnounce} />
+      ) : null}
       <Toolbar orientation="vertical" aria-label="Camera controls">
         <MapControlTooltip
           label="Zoom in"
@@ -130,6 +179,107 @@ export function StudioMapControls({
           </span>
         </MapControlTooltip>
       </Toolbar>
+      {!stageIsDesign ? (
+        <Toolbar orientation="vertical" aria-label="Map settings">
+          <Popover>
+            <MapControlTooltip
+              label="Simulation settings"
+              trigger={
+                <PopoverTrigger
+                  aria-label="Simulation settings"
+                  data-testid="ms-simulation-settings-trigger"
+                  render={
+                    <ToolbarButton type="button" size="icon">
+                      <GearIcon aria-hidden="true" />
+                    </ToolbarButton>
+                  }
+                />
+              }
+            />
+            <PopoverPortal>
+              <PopoverPositioner side="left" align="end" sideOffset={8}>
+                <PopoverPopup className="w-72 gap-3" data-testid="ms-simulation-settings-popup">
+                  <PopoverArrow />
+                  <PopoverTitle>Camera settings</PopoverTitle>
+                  <FieldRoot className="gap-1.5">
+                    <FieldLabel className="flex cursor-pointer items-center justify-between gap-3 font-normal">
+                      <span>Follow drone</span>
+                      <Switch
+                        checked={followDroneYaw}
+                        onCheckedChange={handleFollowDroneYawChange}
+                        size="sm"
+                        data-testid="ms-follow-drone-yaw-toggle"
+                      >
+                        <SwitchThumb />
+                      </Switch>
+                    </FieldLabel>
+                    <FieldDescription>
+                      Third-person camera follows from behind, tracking the drone's position.
+                      {/* Third-person camera follows from behind, tracking the drone's position and Yaw (drone heading). */}
+                    </FieldDescription>
+                  </FieldRoot>
+                  {drones.length > 1 && activeFollowDrone ? (
+                    <FieldRoot className="gap-1.5">
+                      <FieldLabel>Target drone</FieldLabel>
+                      <Select<string>
+                        items={drones.map((drone) => ({ value: drone.id, label: drone.name }))}
+                        value={activeFollowDrone.id}
+                        onValueChange={(value: unknown) => {
+                          if (typeof value === "string" && drones.some((drone) => drone.id === value)) {
+                            handleFollowDroneTargetChange(value);
+                          }
+                        }}
+                      >
+                        <SelectTrigger
+                          size="sm"
+                          className="w-full"
+                          aria-label="Target drone to follow"
+                          data-testid="ms-follow-drone-target-select"
+                        >
+                          <SelectValue>
+                            <span className="flex min-w-0 items-center gap-2">
+                              <span
+                                className="size-2.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: MISSION_DRONE_COLOR_HEX[activeFollowDrone.colorToken] }}
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{activeFollowDrone.name}</span>
+                            </span>
+                          </SelectValue>
+                          <SelectIcon />
+                        </SelectTrigger>
+                        <SelectPortal>
+                          <SelectPositioner side="bottom" align="start" sideOffset={4}>
+                            <SelectPopup>
+                              <SelectList>
+                                {drones.map((drone) => (
+                                  <SelectItem key={drone.id} value={drone.id}>
+                                    <SelectItemIndicator />
+                                    <SelectItemText>
+                                      <span className="flex min-w-0 items-center gap-2">
+                                        <span
+                                          className="size-2.5 shrink-0 rounded-full"
+                                          style={{ backgroundColor: MISSION_DRONE_COLOR_HEX[drone.colorToken] }}
+                                          aria-hidden="true"
+                                        />
+                                        <span className="truncate">{drone.name}</span>
+                                      </span>
+                                    </SelectItemText>
+                                  </SelectItem>
+                                ))}
+                              </SelectList>
+                            </SelectPopup>
+                          </SelectPositioner>
+                        </SelectPortal>
+                      </Select>
+                    </FieldRoot>
+                  ) : null}
+                </PopoverPopup>
+              </PopoverPositioner>
+            </PopoverPortal>
+          </Popover>
+        </Toolbar>
+      ) : null}
       {stageIsDesign ? (
         <Toolbar orientation="vertical" aria-label="Map settings">
           <Popover>
@@ -268,7 +418,7 @@ export function StudioMapControls({
               </PopoverPositioner>
             </PopoverPortal>
           </Popover>
-          {worldType === "2D" || worldName !== "Blank space" ? (
+          {worldType === "2D" ? (
             <Popover>
               <MapControlTooltip
                 label="Basemap settings"

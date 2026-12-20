@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import type { ReactNode } from "react";
 import type { useAddressSearch } from "@/features/search/use-address-search";
 import type { StudioMission } from "@/domain/mission-model";
 import type { WindEnvironmentSettings } from "@/domain/mission-model";
@@ -29,6 +30,7 @@ interface StudioShellSceneViewportProps {
   worldModel: MissionWorldModelSource;
   sceneDrawingAltitudeM: number;
   dialogFocus: ReturnType<typeof useDialogFocusReturn>;
+  designToolbar: ReactNode;
 }
 
 export function StudioShellSceneViewport({
@@ -45,6 +47,7 @@ export function StudioShellSceneViewport({
   worldModel,
   sceneDrawingAltitudeM,
   dialogFocus,
+  designToolbar,
 }: StudioShellSceneViewportProps) {
   const {
     stage,
@@ -66,9 +69,12 @@ export function StudioShellSceneViewport({
     draftAreaSettings,
     draftAvoidSettings,
   } = drawing;
-  const { missionDroneValue, missionDroneChoices } = routing;
+  const { missionDroneValue, missionDroneChoices, selectableMissionWorlds } = routing;
+  const selectedWorld = selectableMissionWorlds.find((world) =>
+    mission.worldId ? world.id === mission.worldId : world.name === mission.world,
+  );
   const { plan, sim } = simulation;
-  const { sceneRef, previewPositionRef, previewCaptureRef, onSceneReadinessChange } = scene;
+  const { sceneRef, previewPositionRef, previewFleetPositionsRef, previewCaptureRef, onSceneReadinessChange } = scene;
   const drawingActive =
     tool === "route" || tool === "area" || tool === "avoid" || tool === "inclusion" || tool === "noLanding";
   const editModeActive = stage === "design" && (drawingActive || ui.detailEditActive);
@@ -116,17 +122,20 @@ export function StudioShellSceneViewport({
   return (
     <StudioSceneViewport
       mission={mission}
+      designToolbar={designToolbar}
       windPreview={windPreview}
       windVisualization={windVisualization}
-      hideContextCards={ui.aiModelsOpen}
+      hideContextCards={ui.aiModelsOpen || stage === "simulation"}
       sceneRef={sceneRef}
       sceneProps={{
         mission,
         tool: stage === "design" ? tool : "select",
         selection,
         simActive,
+        simulationRunning: sim.status === "running",
         clockRef: sim.clockRef,
         previewPositionRef,
+        previewFleetPositionsRef,
         previewCaptureRef,
         plan,
         reducedMotion: settings.reducedMotion,
@@ -168,7 +177,8 @@ export function StudioShellSceneViewport({
       toolIsArea={tool === "area" && mission.worldType === "2D"}
       simActive={simActive}
       simulationStatus={sim.status}
-      lidarOn={ui.lidarOn}
+      telemetry={simulation.telemetry}
+      sensorPreviewOn={ui.sensorPreviewOn}
       plan={plan}
       simClockRef={sim.clockRef}
       reducedMotion={settings.reducedMotion}
@@ -177,7 +187,9 @@ export function StudioShellSceneViewport({
       onAnnounce={ui.say}
       droneChoices={missionDroneChoices}
       selectedDroneValue={missionDroneValue}
+      worldAssetId={selectedWorld?.glbAssetId}
       onSelectVehicle={commands.onSelectVehicle}
+      onUpdateMission={commands.updateMissionFromPanel}
       onOpenWorldPicker={() => dialogFocus.openWithFocusReturn(() => ui.setWorldPickerOpen(true))}
       addressSearch={addressSearch}
       stage={stage}

@@ -32,6 +32,7 @@ import {
   type ReconFlightSettings,
   type StudioMission,
 } from "@/domain/mission-model";
+import { assignMissionBlock } from "@/domain/mission-model";
 import type { DerivedTransfer } from "@/domain/transfer-planner";
 import { ReconCaptureSummary } from "@/features/design/panels/reconnaissance-inspector";
 import { InspectorField } from "@/features/design/controls/inspector-field";
@@ -41,7 +42,8 @@ import { RouteWaypointList } from "./route-waypoint-list";
 import { ACTION_OPTIONS } from "./sequence-action-controls";
 import { createAIWorkflowAt } from "./ai-workflow-utils";
 import type { AIModelCardModel } from "@/ui/components/ai-model-card";
-import { resolveDroneCameraProfile } from "@/shared/drone-camera";
+import { resolveMissionBlockCameraProfile } from "@/shared/drone-camera";
+import { AssignedDroneSelect } from "./assigned-drone-select";
 import type { SequenceDropPosition } from "./sequence-drag";
 import {
   distanceFromDisplay,
@@ -143,10 +145,6 @@ export default function AreaInspectorCard({
   const waypoints: Waypoint[] = mission.waypoints.filter((waypoint) => waypoint.generatedByArea === area.id);
   const latestAreaWaypoint = waypoints.at(-1);
   const actionCount = waypoints.reduce((sum, waypoint) => sum + waypoint.actions.length, 0);
-  const spacingM = getAreaScanSpacingM(area, resolveDroneCameraProfile(mission.droneId, mission.vehicle));
-  const spacingLabel = area.reconnaissance?.enabled
-    ? distanceToDisplay(spacingM, unitSystem).toFixed(1)
-    : String(distanceToDisplay(spacingM, unitSystem));
   const pathLength = waypoints.slice(1).reduce((sum, waypoint, index) => {
     const previous = waypoints[index];
     return previous ? sum + dist3(previous, waypoint) : sum;
@@ -171,7 +169,9 @@ export default function AreaInspectorCard({
   };
   return (
     <section
-      className={`border border-border rounded-(--radius) bg-background p-0 gap-3 [&:has([data-selected=true])]:border-(--primary)${editing ? " border-(--primary)" : ""}`}
+      className={`border border-border rounded-(--radius) bg-background p-0 gap-3 [&:has([data-selected=true])]:border-(--primary)${
+        editing ? " border-(--primary)" : ""
+      }`}
       aria-label={area.label}
     >
       <div className="flex flex-row items-center gap-2 min-w-0 p-3 max-sm:flex-wrap">
@@ -179,7 +179,7 @@ export default function AreaInspectorCard({
           <AreaIcon aria-hidden="true" className="w-4 h-4 text-foreground shrink-0" />
           <span className="text-sm font-semibold flex-[0_0_auto] min-w-0 whitespace-nowrap">{area.label}</span>
         </div>
-        <span className="block flex-[1_1_0] ml-auto min-w-0 overflow-hidden text-right text-ellipsis whitespace-nowrap text-xs text-muted-foreground max-sm:ml-0 max-sm:text-left">
+        <span className="inline-flex flex-row gap-1 flex-[1_1_0] justify-end min-w-0 text-ellipsis whitespace-nowrap text-xs text-muted-foreground max-sm:ml-0 max-sm:text-left">
           <SkyTooltip>
             <span
               className="inline-flex items-center gap-1 text-sm text-muted-foreground [font-variant-numeric:tabular-nums] whitespace-nowrap"
@@ -277,44 +277,63 @@ export default function AreaInspectorCard({
         </div>
       </div>
       {worldType === "2D" && !editing ? (
-        <div className="border-b border-b-border">
-          <InspectorField
-            label="Reconnaissance flight"
-            labelClassName="w-100/2 text-sm leading-normal font-medium text-muted-foreground"
-            className="flex-row items-center gap-3 min-h-10.5 pb-2 px-3"
-          >
-            <Switch
-              className="flex-[0_0_auto]"
-              checked={recon.enabled}
-              size="sm"
-              aria-label={`${area.label} reconnaissance flight`}
-              onCheckedChange={onToggleRecon}
-            >
-              <SwitchThumb size="sm" />
-            </Switch>
-            <SkyTooltip>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Reconnaissance settings for ${area.label}`}
-                onClick={onOpenRecon}
+        <div className="border-b border-b-border px-4 pb-2">
+          <InspectorField label="Reconnaissance flight">
+            <div className="flex w-full items-center justify-end gap-3">
+              <Switch
+                className="flex-[0_0_auto]"
+                checked={recon.enabled}
+                size="sm"
+                aria-label={`${area.label} reconnaissance flight`}
+                onCheckedChange={onToggleRecon}
               >
-                <GearIcon aria-hidden="true" />
-              </Button>
-            </SkyTooltip>
+                <SwitchThumb />
+              </Switch>
+              <SkyTooltip>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Reconnaissance settings for ${area.label}`}
+                  onClick={onOpenRecon}
+                >
+                  <GearIcon aria-hidden="true" />
+                </Button>
+              </SkyTooltip>
+            </div>
           </InspectorField>
         </div>
       ) : null}
       {worldType === "2D" && recon.enabled && !editing ? (
-        <>
-          <ReconCaptureSummary
-            mission={mission}
-            waypoints={waypoints}
-            settings={recon}
-            pathLength={pathLength}
-            altitudeAgl
+        <ReconCaptureSummary
+          mission={mission}
+          waypoints={waypoints}
+          settings={recon}
+          pathLength={pathLength}
+          altitudeAgl
+          cameraProfile={resolveMissionBlockCameraProfile(mission, area.assignedDroneId)}
+        />
+      ) : null}
+      {!editing &&
+      ((mission.drones?.length ?? 0) > 1 ||
+        (area.assignedDroneId !== undefined &&
+          !(mission.drones ?? []).some((drone) => drone.id === area.assignedDroneId))) ? (
+        <div className="border-b border-b-border px-4 py-2">
+          <AssignedDroneSelect
+            blockLabel={area.label}
+            blockId={area.id}
+            assignedDroneId={area.assignedDroneId}
+            drones={mission.drones ?? []}
+            fullWidth
+            onChange={(droneId) =>
+              onUpdateMission(
+                assignMissionBlock(mission, "area", area.id, droneId),
+                `${area.label} assigned to ${
+                  mission.drones?.find((drone) => drone.id === droneId)?.name ?? "Unassigned"
+                }.`,
+              )
+            }
           />
-        </>
+        </div>
       ) : null}
       {!collapsed ? (
         <>
@@ -344,7 +363,7 @@ export default function AreaInspectorCard({
                 <p className="m-0 text-xs text-muted-foreground leading-[1.5] p-3">
                   Lane spacing follows Side overlap (
                   {distanceToDisplay(
-                    getAreaScanSpacingM(draft, resolveDroneCameraProfile(mission.droneId, mission.vehicle)),
+                    getAreaScanSpacingM(draft, resolveMissionBlockCameraProfile(mission, draft.assignedDroneId)),
                     unitSystem,
                   ).toFixed(1)}{" "}
                   {distanceUnit(unitSystem)}) while Recon is on. Turn Recon off to edit manual line spacing.
@@ -397,12 +416,12 @@ export default function AreaInspectorCard({
                 </Button>
               </div>
             </form>
-          ) : (
-            <div className="text-sm text-muted-foreground p-3">
-              {area.scanLines?.length ?? 0} scan lanes · {spacingLabel} {distanceUnit(unitSystem)}
-              spacing · {area.orientationDeg ?? 0}°
-            </div>
-          )}
+          ) : // (
+          //   <div className="text-sm text-muted-foreground p-3">
+          //     spacing · {area.orientationDeg ?? 0}°
+          //   </div>
+          // )
+          null}
           {!editing ? (
             <>
               <RouteWaypointList

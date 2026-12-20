@@ -6,6 +6,7 @@ import type { WindVisualizationMode } from "@/features/simulation/wind-visualiza
 import type { useAddressSearch } from "@/features/search/use-address-search";
 import StudioDialogs from "@/features/studio/studio-dialogs";
 import StudioLeftRail from "@/features/studio/studio-left-rail";
+import { StudioDesignToolbar } from "@/features/studio/studio-design-toolbar";
 import StudioMapOverlays from "@/features/studio/studio-map-overlays";
 import { StudioShellInspectorHost } from "@/features/studio/studio-shell-inspector-host";
 import { parseMissionInsightsRoute } from "@/shared/mission-report-url";
@@ -168,6 +169,8 @@ export function MissionWorkbench({
     workspaceId: libraryEntry?.workspaceId ?? "tuan-workspace",
     persistWorld: routing.persistImportedWorld,
     onSelectImportedWorld: commands.onSelectImportedWorld,
+    onSelectWorld: commands.onSelectWorld,
+    shouldInitializeWorldHome: routing.shouldInitializeWorldHome,
     announce: say,
   });
   const { gate } = simulation;
@@ -206,16 +209,48 @@ export function MissionWorkbench({
   saveEditRef.current = saveEdit;
   const stableSaveEdit = useCallback((draft: Parameters<typeof saveEdit>[0]) => saveEditRef.current(draft), []);
   const onRailAppTabChange = useCallback((nextTab: typeof appTab) => gotoAppTab(nextTab), [gotoAppTab]);
-  const onRailToolChange = useCallback((nextTool: typeof tool) => drawing.setTool(nextTool), [drawing.setTool]);
-  const onRailZoneModeChange = useCallback(
+  const onDesignToolChange = useCallback((nextTool: typeof tool) => drawing.setTool(nextTool), [drawing.setTool]);
+  const onDesignZoneModeChange = useCallback(
     (nextZoneMode: typeof drawing.zoneMode) => drawing.selectZoneMode(nextZoneMode),
     [drawing.selectZoneMode],
   );
-  const onRailClearPending = useCallback(() => draftActions.clearPending(), [draftActions.clearPending]);
-  const onRailClearDraftCursor = useCallback(() => draftActions.clearCursor(), [draftActions.clearCursor]);
-  const onRailClearDraftClosure = useCallback(() => draftActions.clearClosure(), [draftActions.clearClosure]);
-  const onRailSetPolygon = useCallback(() => draftActions.selectPolygon(), [draftActions.selectPolygon]);
-  const onRailAnnounce = useCallback((message: string) => say(message), [say]);
+  const onDesignClearPending = useCallback(() => draftActions.clearPending(), [draftActions.clearPending]);
+  const onDesignClearDraftCursor = useCallback(() => draftActions.clearCursor(), [draftActions.clearCursor]);
+  const onDesignClearDraftClosure = useCallback(() => draftActions.clearClosure(), [draftActions.clearClosure]);
+  const onDesignSetPolygon = useCallback(() => draftActions.selectPolygon(), [draftActions.selectPolygon]);
+  const onDesignAnnounce = useCallback((message: string) => say(message), [say]);
+  const onHomeTargetDroneChange = useCallback(
+    (droneId: string) => drawing.setHomeTargetDroneId(droneId),
+    [drawing.setHomeTargetDroneId],
+  );
+  const onLandTargetDroneChange = useCallback(
+    (droneId: string) => drawing.setLandTargetDroneId(droneId),
+    [drawing.setLandTargetDroneId],
+  );
+  const onClearDroneLand = useCallback(
+    (droneId: string) => commands.onClearDroneLand(droneId),
+    [commands.onClearDroneLand],
+  );
+  const designToolbar =
+    appTab !== "report" ? (
+      <StudioDesignToolbar
+        tool={tool}
+        zoneMode={drawing.zoneMode}
+        drones={mission.drones ?? []}
+        homeTargetDroneId={drawing.homeTargetDroneId}
+        onHomeTargetDroneChange={onHomeTargetDroneChange}
+        landTargetDroneId={drawing.landTargetDroneId}
+        onLandTargetDroneChange={onLandTargetDroneChange}
+        onClearDroneLand={onClearDroneLand}
+        onToolChange={onDesignToolChange}
+        onZoneModeChange={onDesignZoneModeChange}
+        onClearPending={onDesignClearPending}
+        onClearDraftCursor={onDesignClearDraftCursor}
+        onClearDraftClosure={onDesignClearDraftClosure}
+        onSetPolygon={onDesignSetPolygon}
+        onAnnounce={onDesignAnnounce}
+      />
+    ) : null;
   const missionTopbar = (
     <MissionTopbar
       missionName={mission.name}
@@ -230,23 +265,7 @@ export function MissionWorkbench({
       onSaveLocal={saveLocal}
     />
   );
-  const rail = (
-    <StudioLeftRail
-      appTab={appTab}
-      orientation={appTabsOrientation}
-      stageIsDesign={stage === "design"}
-      tool={tool}
-      zoneMode={drawing.zoneMode}
-      onAppTabChange={onRailAppTabChange}
-      onToolChange={onRailToolChange}
-      onZoneModeChange={onRailZoneModeChange}
-      onClearPending={onRailClearPending}
-      onClearDraftCursor={onRailClearDraftCursor}
-      onClearDraftClosure={onRailClearDraftClosure}
-      onSetPolygon={onRailSetPolygon}
-      onAnnounce={onRailAnnounce}
-    />
-  );
+  const rail = <StudioLeftRail appTab={appTab} orientation={appTabsOrientation} onAppTabChange={onRailAppTabChange} />;
   const sceneViewport = (
     <StudioMapOverlays
       appTab={appTab}
@@ -277,6 +296,7 @@ export function MissionWorkbench({
         worldModel={worldGlb.sceneWorld}
         sceneDrawingAltitudeM={sceneDrawingAltitudeM}
         dialogFocus={dialogFocus}
+        designToolbar={designToolbar}
       />
     </StudioMapOverlays>
   );

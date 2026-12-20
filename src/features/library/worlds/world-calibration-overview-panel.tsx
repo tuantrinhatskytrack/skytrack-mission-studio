@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import {
-  CloudArrowUpIcon,
   CloudCheckIcon,
   CloudSlashIcon,
   CopyIcon,
@@ -10,7 +9,7 @@ import {
   InfoIcon,
   LockIcon,
 } from "@phosphor-icons/react";
-import { Avatar, AvatarFallback } from "skytrack-ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "skytrack-ui/avatar";
 import { Alert, AlertDescription, AlertTitle } from "skytrack-ui/alert";
 import { Badge } from "skytrack-ui/badge";
 import { Button } from "skytrack-ui/button";
@@ -23,6 +22,8 @@ import { getNameInitials } from "@/shared/name-initials";
 import { SkyTooltip } from "@/ui/components/sky-tooltip";
 import { WorldStatusBadge } from "./world-status-badge";
 import { isWorldReconstructionLocked } from "./world-reconstruction-simulation";
+import { DEFAULT_ACCOUNT_AVATAR, getAccountAttributionLabel, getAccountAvatarSrc } from "@/shared/account-identity";
+import { WorldSyncIcon } from "./world-sync-icon";
 
 const TOTAL_WEIGHT_BARS = 3;
 
@@ -51,7 +52,7 @@ function SourceSyncIcon({ syncStatus }: { syncStatus?: WorldSyncStatus }) {
     syncStatus === "synced"
       ? { Icon: CloudCheckIcon, tip: "Synced to SkyTrack Cloud", tone: "text-success" }
       : syncStatus === "syncing"
-        ? { Icon: CloudArrowUpIcon, tip: "Syncing to SkyTrack Cloud", tone: "text-info" }
+        ? { Icon: null, tip: "Syncing to SkyTrack Cloud", tone: "text-info" }
         : syncStatus === "failed"
           ? { Icon: CloudSlashIcon, tip: "Cloud sync failed", tone: "text-destructive" }
           : { Icon: HardDrivesIcon, tip: "Stored locally on this device", tone: "text-muted-foreground" };
@@ -64,7 +65,7 @@ function SourceSyncIcon({ syncStatus }: { syncStatus?: WorldSyncStatus }) {
         aria-label={tip}
         data-testid="world-source-sync-icon"
       >
-        <Icon aria-hidden="true" className="size-4" />
+        {Icon ? <Icon aria-hidden="true" className="size-4" /> : <WorldSyncIcon />}
       </span>
     </SkyTooltip>
   );
@@ -110,7 +111,8 @@ export function WorldCalibrationOverviewPanel({
   const isSelfOwner =
     !world.ownerName || world.ownerName === "You" || (Boolean(currentUserName) && world.ownerName === currentUserName);
   const resolvedOwnerName = world.ownerName && world.ownerName !== "You" ? world.ownerName : (currentUserName ?? "You");
-  const ownerDisplay = isSelfOwner && currentUserName ? `${currentUserName} (Me)` : resolvedOwnerName;
+  const ownerDisplay = isSelfOwner ? getAccountAttributionLabel(resolvedOwnerName, currentUserName) : resolvedOwnerName;
+  const ownerAvatar = isSelfOwner ? DEFAULT_ACCOUNT_AVATAR : getAccountAvatarSrc(resolvedOwnerName);
 
   const missionColumns = useMemo<DataTableColumnDef<WorldMissionUse>[]>(
     () => [
@@ -194,6 +196,7 @@ export function WorldCalibrationOverviewPanel({
             value={
               <span className="inline-flex min-w-0 items-center gap-2">
                 <Avatar size="xs" aria-hidden="true">
+                  {ownerAvatar ? <AvatarImage src={ownerAvatar} alt="" /> : null}
                   <AvatarFallback>{getNameInitials(resolvedOwnerName)}</AvatarFallback>
                 </Avatar>
                 <span>{ownerDisplay}</span>

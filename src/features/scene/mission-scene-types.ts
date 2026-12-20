@@ -1,6 +1,7 @@
 import type { AvoidZone, MissionArea, SceneSelection, SceneTool, StudioMission } from "@/domain/mission-model";
 import type { MissionBasemapStyle } from "./basemaps";
 import type { SimPlan } from "@/features/simulation/simulation";
+import type { PreviewDronePose } from "@/features/simulation/mission-preview-model";
 
 export interface MissionSceneHandle {
   /** Return the screen-space bounds of the mission waypoint field. */
@@ -8,8 +9,13 @@ export interface MissionSceneHandle {
   /** Project mission-relative ENU positions through the current Cesium camera. */
   projectWindEnuPoints: (points: readonly { x: number; y: number; z: number }[]) => ({ x: number; y: number } | null)[];
   subscribeCameraChanged: (listener: () => void) => () => void;
+  subscribeFollowDroneYawChanged: (listener: (enabled: boolean) => void) => () => void;
   downloadMapImage: () => boolean;
   resetCamera: () => void;
+  /** Enable or disable the third-person drone-follow camera for the active simulation. */
+  setFollowDroneYaw: (enabled: boolean) => void;
+  /** Choose which fleet drone ID the follow camera tracks (null follows the primary drone). */
+  setFollowDroneId?: (droneId: string | null) => void;
   focusVehicle: () => void;
   focusPoint: (p: { x: number; y: number; z: number }) => void;
   flyToLocation: (location: { latitude: number; longitude: number }) => void;
@@ -44,8 +50,11 @@ export interface MissionSceneProps {
   tool: SceneTool;
   selection: SceneSelection | null;
   simActive: boolean;
+  /** True only while the Simulation playback clock is running. */
+  simulationRunning?: boolean;
   clockRef: { current: number };
   previewPositionRef: { current: { x: number; y: number; z: number } | null };
+  previewFleetPositionsRef?: { current: PreviewDronePose[] };
   previewCaptureRef: { current: string | null };
   plan: SimPlan | null;
   reducedMotion: boolean;
@@ -76,7 +85,7 @@ export interface MissionSceneProps {
   onPickWaypoint: (id: string) => void;
   onPickZone: (kind: "area" | "avoid", id: string) => void;
   onClearSelection: () => void;
-  onScenePoint: (p: { x: number; y: number }) => void;
+  onScenePoint: (p: { x: number; y: number; z?: number }) => void;
   onDraftHover: (p: { x: number; y: number } | null, nearStart: boolean) => void;
   onClosePending: () => void;
   onInsertWaypoint: (beforeIndex: number, point: { x: number; y: number }, z: number) => void;
