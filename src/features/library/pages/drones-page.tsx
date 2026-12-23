@@ -1,9 +1,14 @@
-import { ArchiveIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { DroneLibraryMetadata } from "@/features/library/cards/drone-library-metadata";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { Button } from "skytrack-ui/button";
-import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from "skytrack-ui/empty";
-import { Input } from "skytrack-ui/input";
-import { PageHeader } from "skytrack-ui/page-header";
+import {
+  ContentCardGrid,
+  ContentEmptyState,
+  ContentPageHeader,
+  ContentPageLayout,
+} from "@/ui/layout/content-page-layout";
+import { LibraryResourceToolbar } from "@/features/library/cards/library-resource-toolbar";
 import {
   Select,
   SelectIcon,
@@ -18,7 +23,6 @@ import {
   SelectValue,
 } from "skytrack-ui/select";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "skytrack-ui/tabs";
-import { DEFAULT_DRONE_GEOMETRY, getDronePayloads } from "@/domain/drone-geometry";
 import type { WorkspaceDroneProfile } from "@/features/library/database/drone-store";
 import skytrackLogo from "@/assets/skytrack-logo.svg";
 import jensenHuynhAvatar from "@/assets/jensen-huynh-avatar.png";
@@ -26,7 +30,6 @@ import { DroneThumbnail } from "@/features/library/cards/drone-thumbnail";
 import { AvatarLabel } from "@/ui/components/avatar-label";
 import { SkyTooltip } from "@/ui/components/sky-tooltip";
 import { canManageDroneProfile } from "@/features/library/workspace/use-drone-profile-access";
-import { ContentPageLayout } from "@/ui/layout/content-page-layout";
 import { LibraryCardFrame } from "@/features/library/cards/library-presentation.tsx";
 import { LibraryEmptyStateThumbnail } from "@/ui/components/library-empty-state-thumbnail";
 import { DEV_SCENARIO_IDS, useDevRouteScenarioEnabled, useDevScenarioEnabled } from "@/shared/dev-scenario-state";
@@ -90,35 +93,6 @@ function matchesOwnerFilter(drone: WorkspaceDroneProfile, ownerFilter: DroneSour
   return ownerName !== "SkyTrack" && ownerName !== currentUserName;
 }
 
-function droneMeta(drone: WorkspaceDroneProfile) {
-  const payloads = getDronePayloads(drone.geometry ?? DEFAULT_DRONE_GEOMETRY);
-  const payloadMassKg = payloads.reduce((total, payload) => {
-    return total + (Number.isFinite(payload.massKg) ? payload.massKg : 0);
-  }, 0);
-  const payload =
-    payloads.length > 0
-      ? `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(payloadMassKg)} kg`
-      : "Not specified";
-
-  return (
-    <span
-      className="flex items-center text-sm text-muted-foreground"
-      data-testid={`ms-drone-card-summary-${drone.id}`}
-      aria-label="Payload mass"
-    >
-      <SkyTooltip content={payload === "Not specified" ? "Payload mass not specified" : `Payload mass: ${payload}`}>
-        <span
-          className="inline-flex items-center gap-1"
-          aria-label={payload === "Not specified" ? "Payload not specified" : `Payload mass: ${payload}`}
-        >
-          <ArchiveIcon aria-hidden="true" className="size-4" />
-          {payload}
-        </span>
-      </SkyTooltip>
-    </span>
-  );
-}
-
 export function DronesPage({
   workspaceName,
   currentUserName,
@@ -178,19 +152,12 @@ export function DronesPage({
       <ContentPageLayout
         titleId="ms-lib-drones-title"
         header={
-          <PageHeader
-            className="sticky top-0 z-20 ms-lib-page-header flex flex-col gap-2 px-6 pb-0 pt-5 has-tabs border-b"
-            data-testid="ms-lib-page-header-row"
-            title={
-              <span id="ms-lib-drones-title" data-testid="ms-lib-page-header-copy">
-                Drones
-              </span>
-            }
-            toolbar={
-              <div
-                className="inline-flex shrink-0 items-center justify-end gap-2"
-                data-testid="ms-lib-page-header-actions"
-              >
+          <ContentPageHeader
+            variant="tabs"
+            title="Drones"
+            titleId="ms-lib-drones-title"
+            actions={
+              <div className="inline-flex shrink-0 items-center justify-end gap-2">
                 <Button size="default" variant="default" onClick={onCreate}>
                   <PlusIcon aria-hidden="true" /> Drone
                 </Button>
@@ -202,77 +169,69 @@ export function DronesPage({
               <TabsTab value="members">Shared ({memberDroneCount})</TabsTab>
               <TabsTab value="me">My drones ({myDroneCount})</TabsTab>
             </TabsList>
-          </PageHeader>
+          </ContentPageHeader>
         }
       >
         <TabsPanel
           className="ms-ai-model-panel w-full border-0 bg-transparent p-0 text-inherit shadow-none"
           value={category}
         >
-          <div className="mb-4 flex flex-col justify-between gap-3 md:flex-row md:items-center">
-            <Input
-              startAdornment={<MagnifyingGlassIcon aria-hidden="true" />}
-              value={effectiveQuery}
-              onChange={(event) => setQuery(event.currentTarget.value)}
-              readOnly={noSearchResultsScenario}
-              placeholder="Search name"
-              aria-label="Search drone name"
-              className="w-full min-w-0 md:max-w-70"
-              data-testid="ms-drone-search"
-            />
-            <Select<DroneSourceFilter>
-              items={SOURCE_ITEMS}
-              value={source}
-              onValueChange={(value: unknown) => {
-                if (SOURCE_ITEMS.some((item) => item.value === value)) {
-                  setSource(value as DroneSourceFilter);
-                }
-              }}
-            >
-              <SelectTrigger
-                aria-label="Filter drones by source"
-                className="w-full md:w-auto"
-                data-testid="ms-drone-source-filter"
+          <LibraryResourceToolbar
+            className="mb-4 flex-col justify-between md:flex-row md:items-center"
+            search={{
+              value: effectiveQuery,
+              onValueChange: setQuery,
+              readOnly: noSearchResultsScenario,
+              placeholder: "Search name",
+              "aria-label": "Search drone name",
+              className: "w-full min-w-0 md:max-w-70",
+              "data-testid": "ms-drone-search",
+            }}
+            filters={
+              <Select<DroneSourceFilter>
+                items={SOURCE_ITEMS}
+                value={source}
+                onValueChange={(value: unknown) => {
+                  if (SOURCE_ITEMS.some((item) => item.value === value)) {
+                    setSource(value as DroneSourceFilter);
+                  }
+                }}
               >
-                <SelectValue />
-                <SelectIcon />
-              </SelectTrigger>
-              <SelectPortal>
-                <SelectPositioner side="bottom" align="end" sideOffset={4}>
-                  <SelectPopup>
-                    <SelectList>
-                      {SOURCE_ITEMS.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          <SelectItemIndicator />
-                          <SelectItemText>{item.label}</SelectItemText>
-                        </SelectItem>
-                      ))}
-                    </SelectList>
-                  </SelectPopup>
-                </SelectPositioner>
-              </SelectPortal>
-            </Select>
-          </div>
+                <SelectTrigger
+                  aria-label="Filter drones by source"
+                  className="w-full md:w-auto"
+                  data-testid="ms-drone-source-filter"
+                >
+                  <SelectValue />
+                  <SelectIcon />
+                </SelectTrigger>
+                <SelectPortal>
+                  <SelectPositioner side="bottom" align="end" sideOffset={4}>
+                    <SelectPopup>
+                      <SelectList>
+                        {SOURCE_ITEMS.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            <SelectItemIndicator />
+                            <SelectItemText>{item.label}</SelectItemText>
+                          </SelectItem>
+                        ))}
+                      </SelectList>
+                    </SelectPopup>
+                  </SelectPositioner>
+                </SelectPortal>
+              </Select>
+            }
+          />
           {visibleDrones.length === 0 ? (
-            <Empty>
-              <EmptyMedia className="w-full max-w-[600px] bg-transparent p-0">
-                <LibraryEmptyStateThumbnail kind="drone" />
-              </EmptyMedia>
-              <EmptyTitle data-testid="ms-lib-empty-title" role="heading" aria-level={2}>
-                {effectiveDrones.length === 0 ? "No drones yet" : "No matching drones"}
-              </EmptyTitle>
-              <EmptyDescription>
-                {effectiveDrones.length === 0
-                  ? `Add a drone to ${workspaceName}.`
-                  : "Try another name or source filter."}
-              </EmptyDescription>
-            </Empty>
+            <ContentEmptyState
+              media={<LibraryEmptyStateThumbnail kind="drone" />}
+              title={effectiveDrones.length === 0 ? "No drones yet" : "No matching drones"}
+              description={
+                effectiveDrones.length === 0 ? `Add a drone to ${workspaceName}.` : "Try another name or source filter."
+              }
+            />
           ) : (
-            <div
-              className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5"
-              aria-label={`${workspaceName} drones`}
-              data-testid="ms-drone-card-grid"
-            >
+            <ContentCardGrid ariaLabel={`${workspaceName} drones`} testId="ms-drone-card-grid">
               {visibleDrones.map((drone) => {
                 const ownerName = droneOwnerName(drone);
                 const canEdit = canManageDroneProfile(drone, currentUserName);
@@ -304,7 +263,7 @@ export function DronesPage({
                     testId={`ms-lib-drone-profile-card-${drone.id}`}
                     thumbnail={<DroneThumbnail drone={drone} />}
                     title={<span className="truncate">{drone.name}</span>}
-                    metadata={droneMeta(drone)}
+                    metadata={<DroneLibraryMetadata drone={drone} />}
                     footerClassName="ms-lib-card-footer mt-auto pt-1"
                     footer={
                       <DroneCardOwner name={ownerName} imageSrc={drone.ownerAvatar} currentUserName={currentUserName} />
@@ -312,7 +271,7 @@ export function DronesPage({
                   />
                 );
               })}
-            </div>
+            </ContentCardGrid>
           )}
         </TabsPanel>
       </ContentPageLayout>

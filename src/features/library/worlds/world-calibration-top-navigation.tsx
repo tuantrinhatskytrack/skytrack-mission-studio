@@ -1,15 +1,31 @@
 import { CloudArrowUpIcon, DotsThreeIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import skytrackLogo from "@/assets/skytrack-logo.svg";
 import { Button } from "skytrack-ui/button";
-import { BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from "skytrack-ui/breadcrumb";
-import { Menu, MenuItem, MenuPopup, MenuPortal, MenuPositioner, MenuTrigger } from "skytrack-ui/menu";
-import { SplitButton, SplitButtonAction, SplitButtonTrigger } from "skytrack-ui/split-button";
-import { WorkbenchBreadcrumb, WorkbenchTopBar, type WorkbenchTopBarAccount } from "@/ui/layout/workbench-chrome";
+import { BreadcrumbItem, BreadcrumbPage, BreadcrumbSeparator } from "skytrack-ui/breadcrumb";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuPortal,
+  MenuPositioner,
+  MenuTrigger,
+  MenuSeparator,
+  MenuSubmenuRoot,
+  MenuSubmenuTrigger,
+} from "skytrack-ui/menu";
+import {
+  WorkbenchBreadcrumb,
+  WorkbenchTopBar,
+  type WorkbenchTopBarAccount,
+  type WorkbenchRightPaneControl,
+} from "@/ui/layout/workbench-chrome";
+import { WorkbenchCrumbDimLink, WorkbenchCrumbHomeButton } from "@/ui/layout/workbench-crumb";
 import type { WorkspaceWorldRecord } from "@/features/library/database/workspace-resources-store";
 
 export function WorldCalibrationTopNavigation({
   world,
   account,
+  rightPane,
   dirty,
   saving,
   readOnly = false,
@@ -23,6 +39,7 @@ export function WorldCalibrationTopNavigation({
 }: {
   world: WorkspaceWorldRecord;
   account?: WorkbenchTopBarAccount;
+  rightPane?: WorkbenchRightPaneControl;
   dirty: boolean;
   saving: boolean;
   readOnly?: boolean;
@@ -37,39 +54,23 @@ export function WorldCalibrationTopNavigation({
   return (
     <WorkbenchTopBar
       account={account}
+      rightPane={rightPane}
       breadcrumb={
         <WorkbenchBreadcrumb className="flex-[1_1_auto]" listClassName="items-center">
           <BreadcrumbItem className="shrink-0">
-            <BreadcrumbLink
-              render={
-                <button
-                  type="button"
-                  className="ms-crumb-btn ms-crumb-home inline-flex items-center bg-transparent [border:0] [font:inherit] text-inherit cursor-pointer rounded-(--radius) hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary) focus-visible:outline-offset-1"
-                />
-              }
-              data-testid="ms-crumb-home"
+            <WorkbenchCrumbHomeButton
+              dataTestId="ms-crumb-home"
               onClick={onBackToWorlds}
-              aria-label="Back to Worlds"
+              ariaLabel="Back to Worlds"
               title="Back to Worlds"
-            >
-              <img src={skytrackLogo} alt="" aria-hidden="true" className="block size-6 shrink-0" />
-            </BreadcrumbLink>
+              logo={<img src={skytrackLogo} alt="" aria-hidden="true" className="block size-6 shrink-0" />}
+            />
           </BreadcrumbItem>
           <BreadcrumbSeparator className="text-muted-foreground" />
           <BreadcrumbItem className="shrink-0">
-            <BreadcrumbLink
-              render={
-                <button
-                  type="button"
-                  className="ms-crumb-btn ms-crumb-dim bg-transparent [border:0] [font:inherit] cursor-pointer rounded-(--radius) hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary) focus-visible:outline-offset-1 text-muted-foreground"
-                />
-              }
-              data-testid="ms-crumb-worlds"
-              onClick={onBackToWorlds}
-              aria-label="Open Worlds"
-            >
+            <WorkbenchCrumbDimLink dataTestId="ms-crumb-worlds" onClick={onBackToWorlds} ariaLabel="Open Worlds">
               Worlds
-            </BreadcrumbLink>
+            </WorkbenchCrumbDimLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator className="text-muted-foreground" />
           <BreadcrumbItem className="min-w-0">
@@ -86,27 +87,6 @@ export function WorldCalibrationTopNavigation({
       }
       actions={
         <div className="flex shrink-0 items-center gap-2">
-          <SplitButton
-            variant="outline"
-            size="default"
-            disabled={saving || reconstructionLocked}
-            aria-label="Export world"
-          >
-            <SplitButtonAction disabled={saving || reconstructionLocked} onClick={onExportModel}>
-              Export (.GLB)
-            </SplitButtonAction>
-            <Menu>
-              <MenuTrigger render={<SplitButtonTrigger aria-label="Export options" />} />
-              <MenuPortal>
-                <MenuPositioner side="bottom" align="end" sideOffset={4}>
-                  <MenuPopup>
-                    <MenuItem onClick={onExportModel}>Export GLB</MenuItem>
-                    <MenuItem onClick={onExportSdf}>Export Gazebo SDF</MenuItem>
-                  </MenuPopup>
-                </MenuPositioner>
-              </MenuPortal>
-            </Menu>
-          </SplitButton>
           <Button
             variant="outline"
             disabled={readOnly}
@@ -131,13 +111,35 @@ export function WorldCalibrationTopNavigation({
             <MenuTrigger
               aria-label="More world actions"
               data-testid="world-topbar-more"
-              render={<Button type="button" variant="outline" size="icon" disabled={readOnly} />}
+              render={<Button type="button" variant="outline" size="icon" />}
             >
               <DotsThreeIcon aria-hidden="true" weight="bold" />
             </MenuTrigger>
             <MenuPortal>
               <MenuPositioner side="bottom" align="end" sideOffset={4}>
                 <MenuPopup aria-label="World actions">
+                  <MenuSubmenuRoot>
+                    <MenuSubmenuTrigger
+                      openOnHover
+                      disabled={saving || reconstructionLocked}
+                      data-testid="world-topbar-export"
+                    >
+                      Export
+                    </MenuSubmenuTrigger>
+                    <MenuPortal>
+                      <MenuPositioner side="right" align="start" sideOffset={4}>
+                        <MenuPopup aria-label="Export options">
+                          <MenuItem disabled={saving || reconstructionLocked} onClick={onExportModel}>
+                            Export GLB
+                          </MenuItem>
+                          <MenuItem disabled={saving || reconstructionLocked} onClick={onExportSdf}>
+                            Export Gazebo SDF
+                          </MenuItem>
+                        </MenuPopup>
+                      </MenuPositioner>
+                    </MenuPortal>
+                  </MenuSubmenuRoot>
+                  <MenuSeparator />
                   <MenuItem
                     variant="destructive"
                     disabled={readOnly}

@@ -12,17 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "skytrack-ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogBackdrop,
-  AlertDialogClose,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogPortal,
-  AlertDialogPopup,
-  AlertDialogTitle,
-} from "skytrack-ui/alert-dialog";
+import { ConfirmDeleteDialog } from "@/ui/components/confirm-delete-dialog";
 import { FieldControl, FieldLabel, FieldRoot } from "skytrack-ui/field";
 import { Input } from "skytrack-ui/input";
 import { Menu, MenuItem, MenuPortal, MenuPopup, MenuPositioner, MenuSeparator, MenuTrigger } from "skytrack-ui/menu";
@@ -36,11 +26,13 @@ import type { WorkspaceDefinition } from "./workspace-data.ts";
 export function LibraryWorkspaceSwitcher({
   activeWorkspace,
   onSwitchWorkspace,
+  onViewMembers,
   onAnnounce,
   children,
 }: {
   activeWorkspace: WorkspaceDefinition;
   onSwitchWorkspace: (id: string, animateRoute?: boolean) => void;
+  onViewMembers: (workspaceId: string) => void;
   onAnnounce: (message: string) => void;
   children: ReactNode;
 }) {
@@ -133,7 +125,7 @@ export function LibraryWorkspaceSwitcher({
     if (!editingWorkspace || !editingWorkspaceName.trim()) return;
 
     try {
-      const updated = updateWorkspaceName(editingWorkspace.id, editingWorkspaceName);
+      const updated = updateWorkspaceName(editingWorkspace.id, editingWorkspaceName, editingWorkspace.role);
       setWorkspaceRevision((revision) => revision + 1);
       setEditingWorkspace(null);
       setEditWorkspaceError(null);
@@ -329,6 +321,15 @@ export function LibraryWorkspaceSwitcher({
                                       <MenuItem
                                         onClick={(event) => {
                                           event.stopPropagation();
+                                          onViewMembers(workspace.id);
+                                        }}
+                                      >
+                                        View member
+                                      </MenuItem>
+                                      <MenuSeparator />
+                                      <MenuItem
+                                        onClick={(event) => {
+                                          event.stopPropagation();
                                           setEditingWorkspace(workspace);
                                           setEditingWorkspaceName(workspace.name);
                                           setEditWorkspaceError(null);
@@ -485,7 +486,7 @@ export function LibraryWorkspaceSwitcher({
         </DialogPortal>
       </Dialog>
 
-      <AlertDialog
+      <ConfirmDeleteDialog
         open={workspaceToDelete !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -494,35 +495,19 @@ export function LibraryWorkspaceSwitcher({
             setDeleteWorkspaceError(null);
           }
         }}
-      >
-        <AlertDialogPortal>
-          <AlertDialogBackdrop />
-          <AlertDialogPopup>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete workspace?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {deleteWorkspaceError ??
-                  `${
-                    workspaceToDelete?.name ?? "This workspace"
-                  } and all its projects, missions, worlds, drones, AI models, and uploaded files will be permanently deleted.`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter className="flex-row justify-end gap-2">
-              <AlertDialogClose render={<Button variant="outline" disabled={isDeletingWorkspace} />}>
-                Cancel
-              </AlertDialogClose>
-              <Button
-                variant="destructive"
-                disabled={isDeletingWorkspace}
-                onClick={confirmWorkspaceDelete}
-                data-testid="ms-lib-delete-workspace-confirm"
-              >
-                {isDeletingWorkspace ? "Deleting…" : "Delete workspace"}
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogPopup>
-        </AlertDialogPortal>
-      </AlertDialog>
+        title="Delete workspace?"
+        description={
+          deleteWorkspaceError ??
+          `${
+            workspaceToDelete?.name ?? "This workspace"
+          } and all its projects, missions, worlds, drones, AI models, and uploaded files will be permanently deleted.`
+        }
+        confirmLabel={isDeletingWorkspace ? "Deleting…" : "Delete workspace"}
+        cancelDisabled={isDeletingWorkspace}
+        confirmDisabled={isDeletingWorkspace}
+        onConfirm={confirmWorkspaceDelete}
+        confirmTestId="ms-lib-delete-workspace-confirm"
+      />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "skytrack-ui/button";
-import logo from "./assets/skytrack-logo-full.svg?raw";
+import logo from "@/assets/skytrack-logo-full.svg?raw";
 import LoginDrone from "@/features/auth/login-drone";
 import MissionStudioPage from "@/pages/mission-studio-page";
 import { DevScenarioProvider, DEV_SCENARIO_TOOL_ENABLED } from "@/shared/dev-scenario-state";
@@ -44,7 +44,7 @@ export default function MissionStudioApp() {
   }
 
   return (
-    <main className="mission-studio-host [&_.sample-header]:hidden [&_.ms-root]:h-dvh!">
+    <div className="mission-studio-host [&_.sample-header]:hidden [&_.ms-root]:h-dvh!">
       {demoEntered ? (
         <DevScenarioProvider enabled={DEV_SCENARIO_TOOL_ENABLED}>
           <div className="min-h-dvh animate-ms-route-fade-in motion-reduce:animate-none">
@@ -84,6 +84,6 @@ export default function MissionStudioApp() {
           </div>
         </section>
       )}
-    </main>
+    </div>
   );
 }

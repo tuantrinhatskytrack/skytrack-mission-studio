@@ -2,11 +2,22 @@ import { memo } from "react";
 import { DotsThreeIcon, FloppyDiskIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "skytrack-ui/button";
 import { Menu, MenuItem, MenuPopup, MenuPortal, MenuPositioner, MenuTrigger } from "skytrack-ui/menu";
-import { BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from "skytrack-ui/breadcrumb";
+import { BreadcrumbItem, BreadcrumbPage, BreadcrumbSeparator } from "skytrack-ui/breadcrumb";
 import { TabsList, TabsTab } from "skytrack-ui/tabs";
 import type { LibraryEntry } from "@/features/library/library-types";
 import { SkyTooltip } from "@/ui/components/sky-tooltip";
-import { WorkbenchBreadcrumb, WorkbenchTopBar, type WorkbenchTopBarAccount } from "@/ui/layout/workbench-chrome";
+import {
+  WorkbenchBreadcrumb,
+  WorkbenchTopBar,
+  type WorkbenchTopBarAccount,
+  type WorkbenchRightPaneControl,
+} from "@/ui/layout/workbench-chrome";
+import {
+  WORKBENCH_CRUMB_BTN_CLASS,
+  WORKBENCH_CRUMB_DIM_CLASS,
+  WorkbenchCrumbDimLink,
+  WorkbenchCrumbHomeButton,
+} from "@/ui/layout/workbench-crumb";
 import skytrackLogo from "@/assets/skytrack-logo.svg";
 import partnershipSymbol from "@/assets/logoipsum-395-symbol.svg?raw";
 import { DEV_SCENARIO_IDS, useDevScenarioEnabled } from "@/shared/dev-scenario-state";
@@ -17,6 +28,7 @@ export interface MissionTopbarProps {
   dirty: boolean;
   reportSubpageOpen: boolean;
   account?: WorkbenchTopBarAccount;
+  rightPane?: WorkbenchRightPaneControl;
   onBackToLibrary: () => void;
   onOpenCrumbProject: () => void;
   onOpenCrumbMission: () => void;
@@ -30,6 +42,7 @@ function MissionTopbarImpl({
   dirty,
   reportSubpageOpen,
   account,
+  rightPane,
   onBackToLibrary,
   onOpenCrumbProject,
   onOpenCrumbMission,
@@ -43,39 +56,35 @@ function MissionTopbarImpl({
       className="[@media_(max-width:_61.25rem)]:flex-wrap flex-[0_0_auto]"
       dataTestId="ms-top"
       account={account}
+      rightPane={rightPane}
       breadcrumb={
         <WorkbenchBreadcrumb className="flex-[1_1_auto]">
           <BreadcrumbItem className="shrink-0">
             <SkyTooltip>
-              <BreadcrumbLink
-                render={
-                  <button
-                    type="button"
-                    className="ms-crumb-btn bg-transparent [border:0] [font:inherit] text-inherit cursor-pointer rounded-(--radius) hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary) focus-visible:outline-offset-1 ms-crumb-home inline-flex items-center"
-                  />
-                }
-                data-testid="ms-crumb-home"
+              <WorkbenchCrumbHomeButton
+                dataTestId="ms-crumb-home"
                 onClick={onBackToLibrary}
-                aria-label="Back to library home"
+                ariaLabel="Back to library home"
                 title="Back to library home"
-              >
-                {isPartnershipBrandingEnabled ? (
-                  <span
-                    className="inline-flex h-6 w-6 items-center [&_svg]:block [&_svg]:h-6 [&_svg]:w-6"
-                    aria-hidden="true"
-                    data-testid="ms-crumb-partnership-symbol"
-                    dangerouslySetInnerHTML={{ __html: partnershipSymbol }}
-                  />
-                ) : (
-                  <img
-                    src={skytrackLogo}
-                    alt=""
-                    aria-hidden="true"
-                    className=" flex-[0_0_auto] block w-6 h-6"
-                    data-testid="ms-crumb-logo"
-                  />
-                )}
-              </BreadcrumbLink>
+                logo={
+                  isPartnershipBrandingEnabled ? (
+                    <span
+                      className="inline-flex h-6 w-6 items-center [&_svg]:block [&_svg]:h-6 [&_svg]:w-6"
+                      aria-hidden="true"
+                      data-testid="ms-crumb-partnership-symbol"
+                      dangerouslySetInnerHTML={{ __html: partnershipSymbol }}
+                    />
+                  ) : (
+                    <img
+                      src={skytrackLogo}
+                      alt=""
+                      aria-hidden="true"
+                      className=" flex-[0_0_auto] block w-6 h-6"
+                      data-testid="ms-crumb-logo"
+                    />
+                  )
+                }
+              />
             </SkyTooltip>
           </BreadcrumbItem>
           <BreadcrumbSeparator className="ms-crumb-separator text-muted-foreground" />
@@ -89,7 +98,7 @@ function MissionTopbarImpl({
                     render={
                       <button
                         type="button"
-                        className="ms-crumb-btn inline-flex items-center justify-center bg-transparent [border:0] [font:inherit] text-inherit cursor-pointer rounded-(--radius) hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary) focus-visible:outline-offset-1"
+                        className={`${WORKBENCH_CRUMB_BTN_CLASS} inline-flex items-center justify-center text-inherit`}
                       />
                     }
                   >
@@ -107,18 +116,12 @@ function MissionTopbarImpl({
               </BreadcrumbItem>
               <BreadcrumbSeparator className="ms-crumb-separator text-muted-foreground" />
               <BreadcrumbItem>
-                <BreadcrumbLink
-                  render={
-                    <button
-                      type="button"
-                      className="ms-crumb-btn bg-transparent [border:0] [font:inherit] cursor-pointer rounded-(--radius) hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary) focus-visible:outline-offset-1 ms-crumb-dim text-muted-foreground"
-                    />
-                  }
-                  data-testid="ms-crumb-reports"
+                <WorkbenchCrumbDimLink
+                  dataTestId="ms-crumb-reports"
                   onClick={() => window.dispatchEvent(new Event("ms:back-to-mission-reports"))}
                 >
                   Mission Reports
-                </BreadcrumbLink>
+                </WorkbenchCrumbDimLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator className="ms-crumb-separator text-muted-foreground" />
               <BreadcrumbItem className="min-w-0">
@@ -130,20 +133,14 @@ function MissionTopbarImpl({
           ) : libraryEntry ? (
             <>
               <BreadcrumbItem className="min-w-0">
-                <BreadcrumbLink
-                  render={
-                    <button
-                      type="button"
-                      className="ms-crumb-btn bg-transparent [border:0] [font:inherit] cursor-pointer rounded-(--radius) hover:text-(--primary) focus-visible:outline-2 focus-visible:outline-(--primary) focus-visible:outline-offset-1 ms-crumb-dim text-muted-foreground"
-                    />
-                  }
-                  data-testid="ms-crumb-project"
+                <WorkbenchCrumbDimLink
+                  dataTestId="ms-crumb-project"
                   onClick={onOpenCrumbProject}
-                  aria-label={`Open project ${libraryEntry.project} with its missions`}
+                  ariaLabel={`Open project ${libraryEntry.project} with its missions`}
                   title={`Open project ${libraryEntry.project} with its missions`}
                 >
                   {libraryEntry.project}
-                </BreadcrumbLink>
+                </WorkbenchCrumbDimLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator className="ms-crumb-separator text-muted-foreground" />
               <BreadcrumbItem className="min-w-0">
@@ -155,7 +152,7 @@ function MissionTopbarImpl({
           ) : (
             <>
               <BreadcrumbItem>
-                <span className="ms-crumb-dim text-muted-foreground">Missions</span>
+                <span className={WORKBENCH_CRUMB_DIM_CLASS}>Missions</span>
               </BreadcrumbItem>
               <BreadcrumbSeparator className="ms-crumb-separator text-muted-foreground" />
               <BreadcrumbItem className="min-w-0">

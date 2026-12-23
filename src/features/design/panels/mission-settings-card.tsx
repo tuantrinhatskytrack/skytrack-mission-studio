@@ -3,19 +3,7 @@ import { CaretDownIcon, CaretUpIcon, QuestionIcon } from "@phosphor-icons/react"
 import { Button } from "skytrack-ui/button";
 import { Alert, AlertDescription } from "skytrack-ui/alert";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "skytrack-ui/number-field";
-import {
-  Select,
-  SelectIcon,
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  SelectList,
-  SelectPopup,
-  SelectPortal,
-  SelectPositioner,
-  SelectTrigger,
-  SelectValue,
-} from "skytrack-ui/select";
+import { AppSelect } from "@/ui/components/app-select";
 import {
   Tooltip,
   TooltipArrow,
@@ -164,7 +152,14 @@ export default function MissionSettingsCard({
       </div>
       {open ? (
         <div className="flex flex-col gap-3">
-          <InspectorField label={`Take-off altitude (${distanceUnit(unitSystem)})`} labelId="ms-takeoff-label">
+          <InspectorField
+            label={
+              <>
+                Take-off altitude <span className="sr-only">({distanceUnit(unitSystem)})</span>
+              </>
+            }
+            labelId="ms-takeoff-label"
+          >
             <NumberField
               value={takeoffDraft}
               onValueChange={setTakeoffDraft}
@@ -172,18 +167,25 @@ export default function MissionSettingsCard({
               step={0.01}
               format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
             >
-              <NumberFieldGroup showSteppers={false}>
+              <NumberFieldGroup
+                showSteppers={false}
+                className="items-center gap-1 pr-2.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+              >
                 <NumberFieldInput
                   aria-labelledby="ms-takeoff-label"
                   data-testid="ms-takeoff-input"
                   inputMode="decimal"
+                  className="w-full"
                   onBlur={commitTakeoffDraft}
                 />
+                <span aria-hidden="true" className="shrink-0 select-none text-xs text-muted-foreground">
+                  {distanceUnit(unitSystem)}
+                </span>
               </NumberFieldGroup>
             </NumberField>
           </InspectorField>
           <InspectorField label="Safety options" labelId="ms-safety-label">
-            <Select<string>
+            <AppSelect<string>
               items={SAFETY_OPTIONS.map((option) => ({
                 value: option.value,
                 label: option.label,
@@ -195,26 +197,10 @@ export default function MissionSettingsCard({
                   return;
                 onUpdateMission({ ...mission, safetyMode: mode }, "Safety options updated.");
               }}
-            >
-              <SelectTrigger aria-labelledby="ms-safety-label" data-testid="ms-safety-select">
-                <SelectValue />
-                <SelectIcon />
-              </SelectTrigger>
-              <SelectPortal>
-                <SelectPositioner side="bottom" align="end" sideOffset={4}>
-                  <SelectPopup>
-                    <SelectList>
-                      {SAFETY_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          <SelectItemIndicator />
-                          <SelectItemText>{option.label}</SelectItemText>
-                        </SelectItem>
-                      ))}
-                    </SelectList>
-                  </SelectPopup>
-                </SelectPositioner>
-              </SelectPortal>
-            </Select>
+              ariaLabel="Safety options"
+              triggerTestId="ms-safety-select"
+              align="end"
+            />
           </InspectorField>
         </div>
       ) : null}

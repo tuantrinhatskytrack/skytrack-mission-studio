@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   ArrowSquareOutIcon,
   BookOpenIcon,
@@ -21,6 +22,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "skytrack-ui/sidebar";
 import { Separator } from "skytrack-ui/separator";
 import { LibraryAccountFooter } from "@/features/library/account/library-account-footer.tsx";
@@ -48,26 +50,37 @@ export default function LibrarySidebar({
   accountProfile,
   themePreference,
   onNavigateSection,
+  onNavigateMembers,
   onSwitchWorkspace,
   onAnnounce,
   onOpenAccountPanel,
   onUpdateThemePreference,
 }: {
   hidden?: boolean;
-  section: LibrarySection;
+  section: LibrarySection | null;
   hasStarredItems: boolean;
   isSharedAccountsDetail: boolean;
   activeWorkspace: WorkspaceDefinition;
   accountProfile: AccountProfile;
   themePreference: "light" | "dark" | "system";
   onNavigateSection: (section: LibrarySection) => void;
+  onNavigateMembers: (workspaceId: string) => void;
   onSwitchWorkspace: (id: string) => void;
   onAnnounce: (message: string) => void;
   onOpenAccountPanel: (panel: AccountMenuPanel) => void;
   onUpdateThemePreference: (preference: "light" | "dark" | "system") => void;
 }) {
+  const { isMobile, setOpenMobile } = useSidebar();
   const libraryEmptyStateEnabled = useDevScenarioEnabled(DEV_SCENARIO_IDS.libraryEmptyState);
+  useEffect(() => {
+    if (section === null) setOpenMobile(false);
+  }, [section, setOpenMobile]);
   if (hidden) return null;
+
+  const openAccountPanel = (panel: AccountMenuPanel) => {
+    if (panel === "profile" && isMobile) setOpenMobile(false);
+    onOpenAccountPanel(panel);
+  };
 
   const renderNavItem = (item: NavItem) => {
     const Icon = item.icon;
@@ -176,6 +189,7 @@ export default function LibrarySidebar({
           <LibraryWorkspaceSwitcher
             activeWorkspace={activeWorkspace}
             onSwitchWorkspace={onSwitchWorkspace}
+            onViewMembers={onNavigateMembers}
             onAnnounce={onAnnounce}
           >
             {renderSectionItem("projects", "Projects", FoldersIcon, "ms-lib-nav-projects")}
@@ -189,7 +203,7 @@ export default function LibrarySidebar({
         <LibraryAccountFooter
           accountProfile={accountProfile}
           themePreference={themePreference}
-          onOpenAccountPanel={onOpenAccountPanel}
+          onOpenAccountPanel={openAccountPanel}
           onUpdateThemePreference={onUpdateThemePreference}
         />
       </SidebarFooter>

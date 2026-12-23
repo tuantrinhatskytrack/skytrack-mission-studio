@@ -165,7 +165,7 @@ export function CompassDial({
           </span>
         ))}
       </div>
-      <span className="pointer-events-none absolute inset-[12px] flex flex-col items-center justify-center rounded-full bg-card-nested pt-1.5 border border-border">
+      <span className="pointer-events-none absolute inset-3 flex flex-col items-center justify-center rounded-full bg-card-nested pt-1.5 border border-border">
         <span
           aria-hidden="true"
           className="absolute left-1/2 top-[3px] h-0 w-0 -translate-x-1/2 border-x-[3.5px] border-b-[5px] border-x-transparent border-b-[#ff3b30]"
@@ -217,7 +217,7 @@ export function CompassDial({
         onLostPointerCapture={handlePointerEnd}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
-        className="relative size-16 cursor-grab rounded-full border border-border bg-card shadow-md transition-colors hover:bg-accent active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+        className="relative size-16 cursor-grab rounded-full border border-border bg-card shadow-md transition-colors hover:border-primary/70 active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
       >
         {dialFace}
       </div>
