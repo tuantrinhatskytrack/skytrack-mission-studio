@@ -6,6 +6,10 @@ import {
   SparkleIcon,
   TrashIcon,
   XIcon,
+  ScanIcon,
+  HandIcon,
+  StopCircleIcon,
+  PlayCircleIcon,
 } from "@phosphor-icons/react";
 import { useState, type DragEvent } from "react";
 import { Badge } from "skytrack-ui/badge";
@@ -144,13 +148,15 @@ export function AIWorkflowStopRow({
       <span className={`${SEQUENCE_ROW_LEADING_SLOT_CLASS} inline-flex`}>
         <Badge
           className={SEQUENCE_ROW_LEADING_BADGE_CLASS}
-          count={<SparkleIcon weight="regular" aria-hidden="true" className="w-3.5 h-3.5" />}
+          count={<SparkleIcon weight="fill" aria-hidden="true" className="w-3.5 h-3.5" />}
           status="processing"
           variant="subtle"
         />
       </span>
       <span className="flex-[1_1_auto] min-w-0 truncate font-medium text-foreground">{workflow.label}</span>
-      <Badge count="STOP" variant="outline" />
+      <Badge variant="default">
+        <StopCircleIcon className="size-4 mr-1 text-destructive" weight="fill" aria-hidden="true" /> Stop
+      </Badge>
       <span className="sr-only">Drop a drone action here to add it to waypoint {currentWaypoint?.seq}.</span>
     </li>
   );
@@ -197,7 +203,12 @@ export function AIWorkflowCard({
         aria-label={`${branch.toUpperCase()} drone actions`}
       >
         <div className="flex items-center gap-2 px-3 py-2">
-          <Badge count={branch.toUpperCase()} variant="outline" />
+          <Badge
+            count={branch.toUpperCase()}
+            variant="subtle"
+            status={branch === "if" ? "success" : "error"}
+            className="text-[11px] sub-heading font-mono"
+          />
           <span className="text-sm text-muted-foreground">
             {branch === "if" ? "Target detected" : "Target not detected"}
           </span>
@@ -292,7 +303,7 @@ export function AIWorkflowCard({
               <Badge
                 className={SEQUENCE_ROW_LEADING_BADGE_CLASS}
                 aria-label="AI workflow"
-                count={<SparkleIcon weight="regular" aria-hidden="true" className="w-3.5 h-3.5" />}
+                count={<SparkleIcon weight="fill" aria-hidden="true" className="w-3.5 h-3.5" />}
                 status="processing"
                 variant="subtle"
               />
@@ -310,7 +321,10 @@ export function AIWorkflowCard({
                 className="shrink-0 transition-transform duration-150 group-data-panel-open:rotate-180"
               />
             </div>
-            <Badge count="START" variant="outline" />
+            <Badge variant="default">
+              <PlayCircleIcon className="size-4 mr-1 text-success" weight="fill" aria-hidden="true" />
+              Start
+            </Badge>
           </CollapsibleTrigger>
           <Button
             type="button"
@@ -334,7 +348,9 @@ export function AIWorkflowCard({
             className="relative rounded-(--radius) border border-border bg-card shadow-xs flex min-w-0 flex-col"
             aria-label="AI detection settings"
           >
-            <h4 className="m-0 p-3 text-sm font-semibold border-b border-border">Detection starts</h4>
+            <div className="flex flex-row gap-1.5 p-3 items-center text-sm font-semibold border-b border-border">
+              <ScanIcon aria-hidden="true" className="size-4 shrink-0" /> Detection starts
+            </div>
             <div className="flex flex-col p-3">
               <AIWorkflowModelSelection
                 workflowId={workflow.id}
@@ -383,58 +399,67 @@ export function AIWorkflowCard({
                   SkyTrack and Workspace models are managed by their owners.
                 </p>
               ) : null}
-              <div className="mt-3 grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
-                <FieldRoot name={`object-class-${workflow.id}`}>
-                  <FieldLabel>What to detect</FieldLabel>
-                  <AppSelect<string>
-                    items={detectionTargets}
-                    value={workflow.objectClass}
-                    onValueChange={(value) => update({ objectClass: value })}
-                    ariaLabel="What to detect"
-                    placeholder="Choose object to detect"
-                    triggerClassName="w-full"
-                    align="start"
-                  />
-                </FieldRoot>
-                <FieldRoot name={`confidence-score-${workflow.id}`}>
-                  <FieldLabel>Confidence score</FieldLabel>
-                  <NumberField
-                    value={workflow.confidenceScore}
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    onValueChange={(value) => {
-                      if (typeof value === "number" && Number.isFinite(value))
-                        update({
-                          confidenceScore: Math.max(0, Math.min(1, value)),
-                        });
-                    }}
-                  >
-                    <NumberFieldInput className="w-full text-right" />
-                  </NumberField>
-                </FieldRoot>
-              </div>
+              {models.length > 0 && workflow.modelId ? (
+                <div className="mt-3 grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+                  <FieldRoot name={`object-class-${workflow.id}`}>
+                    <FieldLabel>What to detect</FieldLabel>
+                    <AppSelect<string>
+                      items={detectionTargets}
+                      value={workflow.objectClass}
+                      onValueChange={(value) => update({ objectClass: value })}
+                      ariaLabel="What to detect"
+                      placeholder="Choose object to detect"
+                      triggerClassName="w-full"
+                      align="start"
+                    />
+                  </FieldRoot>
+                  <FieldRoot name={`confidence-score-${workflow.id}`}>
+                    <FieldLabel>Confidence score</FieldLabel>
+                    <NumberField
+                      value={workflow.confidenceScore}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      onValueChange={(value) => {
+                        if (typeof value === "number" && Number.isFinite(value))
+                          update({
+                            confidenceScore: Math.max(0, Math.min(1, value)),
+                          });
+                      }}
+                    >
+                      <NumberFieldInput className="w-full text-right" />
+                    </NumberField>
+                  </FieldRoot>
+                </div>
+              ) : null}
             </div>
           </section>
           <section
             className="relative rounded-(--radius) border border-border bg-card shadow-xs"
             aria-label="Drone actions"
           >
-            <h4 className="m-0 px-3 py-3 text-sm font-semibold">Drone actions</h4>
+            <div className="flex flex-row gap-1.5 p-3 items-center text-sm font-semibold">
+              <HandIcon aria-hidden="true" className="size-4 shrink-0" /> Drone actions
+            </div>
             {renderBranch("if", workflow.ifActions)}
             {renderBranch("else", workflow.elseActions)}
           </section>
 
           <footer className="relative rounded-(--radius) border border-border bg-card p-3 shadow-xs">
-            <div className="flex items-start gap-2">
-              <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-success">
-                <CheckIcon aria-hidden="true" />
+            <div className="flex items-start gap-1.5">
+              <span className="mt-0.5 inline-flex shrink-0 items-center justify-center">
+                <span className="relative">
+                  <ScanIcon aria-hidden="true" className="size-4" />
+                  <span className="absolute -bottom-1.25 -right-1.25 text-foreground-inverse rounded-full bg-success p-px border-2 border-card">
+                    <CheckIcon aria-hidden="true" weight="bold" className="size-2" />
+                  </span>
+                </span>
               </span>
               <div className="min-w-0">
-                <p className="m-0 text-sm font-medium">All resolved or no detection</p>
-                <p className="mb-0 mt-1 text-xs text-muted-foreground">
+                <div className="text-sm font-medium">All resolved or no detection</div>
+                <div className="mt-1 text-xs text-muted-foreground">
                   The drone exits the AI flow and resumes your planned mission.
-                </p>
+                </div>
               </div>
             </div>
           </footer>
@@ -442,9 +467,9 @@ export function AIWorkflowCard({
       </Collapsible>
 
       <div className="sr-only">
-        {`Workflow runs from waypoint ${
-          waypoints[startIndex]?.seq ?? "not set"
-        } through waypoint ${waypoints[currentStopIndex]?.seq ?? "not set"}.`}
+        {`Workflow runs from waypoint ${waypoints[startIndex]?.seq ?? "not set"} through waypoint ${
+          waypoints[currentStopIndex]?.seq ?? "not set"
+        }.`}
       </div>
     </li>
   );
