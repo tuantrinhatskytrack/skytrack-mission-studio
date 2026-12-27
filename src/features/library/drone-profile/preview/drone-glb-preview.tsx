@@ -28,11 +28,22 @@ function disposeModel(root: THREE.Object3D): void {
   });
 }
 
+/**
+ * Camera orbit angles for the Y-up GLB preview.
+ *
+ * Shared rotation convention with DroneAppearanceFields and Cesium MissionDroneModel:
+ * `rotationDegrees` is the glTF azimuth (in degrees, measured from +X toward +Z) of the
+ * model's intended nose/front:
+ *   - 0°   = +X forward (Mission Studio bundled GLBs and Cesium `forwardAxis: Axis.X`)
+ *   - 90°  = +Z forward (glTF +Z-forward exports; Cesium applies `-PI/2` heading offset)
+ *   - 180° = -X forward (Cesium applies `-PI` heading offset)
+ *   - 270° = -Z forward (Cesium applies `-3*PI/2` heading offset)
+ */
 function cameraAngles(view: ViewMode, rotationDegrees: number) {
-  const theta = THUMBNAIL_ISOMETRIC_THETA + (rotationDegrees * Math.PI) / 180;
-  if (view === "top") return { theta, phi: 0.12 };
-  if (view === "front") return { theta: theta + Math.PI / 2, phi: Math.PI / 2 };
-  return { theta, phi: THUMBNAIL_ISOMETRIC_PHI };
+  const frontTheta = (rotationDegrees * Math.PI) / 180;
+  if (view === "top") return { theta: frontTheta + Math.PI, phi: 0.12 };
+  if (view === "front") return { theta: frontTheta, phi: Math.PI / 2 };
+  return { theta: THUMBNAIL_ISOMETRIC_THETA + frontTheta, phi: THUMBNAIL_ISOMETRIC_PHI };
 }
 
 export function DroneGlbPreview({
@@ -109,14 +120,18 @@ export function DroneGlbPreview({
 
     const start = async () => {
       try {
-        const [THREE, { GLTFLoader }, { OrbitControls }] = await Promise.all([
+        const [THREE, { GLTFLoader }, { OrbitControls }, { MeshoptDecoder }] = await Promise.all([
           import("three"),
           import("three/addons/loaders/GLTFLoader.js"),
           import("three/addons/controls/OrbitControls.js"),
+          import("three/addons/libs/meshopt_decoder.module.js"),
         ]);
+        await MeshoptDecoder.ready;
         const buffer = new Uint8Array(sourceBytes.byteLength);
         buffer.set(sourceBytes);
-        const gltf = await new GLTFLoader().parseAsync(buffer.buffer, "");
+        const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
+        const gltf = await loader.parseAsync(buffer.buffer, "");
         const root = gltf.scene ?? gltf.scenes[0];
         if (!root) throw new Error("This GLB has no 3D scene to display.");
         root.updateMatrixWorld(true);
@@ -139,10 +154,8 @@ export function DroneGlbPreview({
         modelGroup.updateMatrixWorld(true);
 
         const nextScene = new THREE.Scene();
+        nextScene.background = null;
         const applyTheme = () => {
-          nextScene.background = new THREE.Color(
-            document.documentElement.classList.contains("dark") ? "#33373a" : "#ffffff",
-          );
           if (renderer) requestRender();
         };
         applyTheme();
@@ -171,9 +184,10 @@ export function DroneGlbPreview({
 
         const nextRenderer = new THREE.WebGLRenderer({
           antialias: true,
-          alpha: false,
+          alpha: true,
           powerPreference: "low-power",
         });
+        nextRenderer.setClearColor(0x000000, 0);
         renderer = nextRenderer;
         controls = nextControls;
         scene = nextScene;

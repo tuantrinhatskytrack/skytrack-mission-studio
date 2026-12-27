@@ -22,13 +22,13 @@ function setup(overrides = {}) {
   const actions = createLibraryResourceEditorActions({
     droneEditor: {
       mode: "edit",
-      profile: { id: "drone-1", name: "Old drone" },
+      profile: { id: "drone-1", workspaceId: "workspace-a", name: "Old drone" },
     },
     worldEditor: {
       mode: "create",
       profile: { id: "world-1", name: "New world" },
     },
-    deleteDroneId: "drone-1",
+    deleteDroneId: { id: "drone-1", workspaceId: "workspace-a" },
     deleteWorldId: "world-1",
     deleteModelId: "model-1",
     deleteDroneReferences: [],
@@ -112,6 +112,20 @@ test("failed resource saves keep the editor open with the attempted draft", () =
   assert.equal(calls.closeWorld, 0);
 });
 
+test("read-only Drone detail save does not persist or close the editor", () => {
+  const { actions, calls } = setup({
+    droneEditor: {
+      mode: "detail",
+      profile: { id: "drone-1", workspaceId: "workspace-a", name: "Shared drone" },
+    },
+  });
+
+  actions.saveDroneProfile({ id: "drone-1", name: "Changed shared drone" });
+
+  assert.deepEqual(calls.persistDrone, []);
+  assert.equal(calls.closeDrone, 0);
+});
+
 test("blocked Drone and World deletes make no persistence or close calls", () => {
   const reference = { project: "Project A", mission: "Mission A" };
   const { actions, calls } = setup({
@@ -135,7 +149,7 @@ test("successful Drone, World, and AI model deletes clear their pending IDs", ()
   actions.deleteWorld();
   actions.deleteAIModel();
 
-  assert.deepEqual(calls.removeDrone, ["drone-1"]);
+  assert.deepEqual(calls.removeDrone, [{ id: "drone-1", workspaceId: "workspace-a" }]);
   assert.deepEqual(calls.removeWorld, ["world-1"]);
   assert.deepEqual(calls.removeModel, ["model-1"]);
   assert.equal(calls.clearDroneDelete, 1);

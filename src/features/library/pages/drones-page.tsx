@@ -99,6 +99,7 @@ export function DronesPage({
   drones,
   onCreate,
   onEdit,
+  onView,
   onDelete,
 }: {
   workspaceName: string;
@@ -106,7 +107,8 @@ export function DronesPage({
   drones: WorkspaceDroneProfile[];
   onCreate: () => void;
   onEdit: (drone: WorkspaceDroneProfile) => void;
-  onDelete: (droneId: string) => void;
+  onView: (drone: WorkspaceDroneProfile) => void;
+  onDelete: (drone: WorkspaceDroneProfile) => void;
 }) {
   const libraryEmptyStateEnabled = useDevScenarioEnabled(DEV_SCENARIO_IDS.libraryEmptyState);
   const routeNoSearchResultsScenario = useDevRouteScenarioEnabled(DEV_SCENARIO_IDS.dronesNoSearchResults);
@@ -254,12 +256,12 @@ export function DronesPage({
                               label: "Delete",
                               group: "destructive",
                               destructive: true,
-                              onSelect: () => onDelete(drone.id),
+                              onSelect: () => onDelete(drone),
                             },
                           ]
                         : []
                     }
-                    onOpen={canEdit ? () => onEdit(drone) : undefined}
+                    onOpen={canEdit ? () => onEdit(drone) : () => onView(drone)}
                     testId={`ms-lib-drone-profile-card-${drone.id}`}
                     thumbnail={<DroneThumbnail drone={drone} />}
                     title={<span className="truncate">{drone.name}</span>}

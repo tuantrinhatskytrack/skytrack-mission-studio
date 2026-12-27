@@ -1,13 +1,22 @@
 import type { Viewer } from "cesium";
+import type { MissionSceneHandle, SceneTargetMoveBridge } from "./mission-scene-types";
 import { getMissionStart, missionOrigin, type StudioMission } from "@/domain/mission-model";
 import { samplePlan, type SimPlan } from "@/features/simulation/simulation";
-import { enuToLngLat } from "./mission-scene-helpers";
-import { missionRenderedHeight } from "./mission-ground-elevation";
-import type { MissionSceneHandle } from "./mission-scene-types";
+import { enuToLngLat, lngLatToEnu } from "./mission-scene-helpers";
+import { missionGroundElevation, missionRenderedHeight } from "./mission-ground-elevation";
+import { missionRenderedHeightForSample } from "./mission-leg-elevation";
 import { fitMission } from "./scene-fit-mission";
 import { zoomSceneCameraSafely } from "./scene-camera-zoom";
+import { installTargetMoveCanvasController } from "./scene-target-move";
+import { clearMoveTargetGroundGuides, syncMoveTargetGroundGuides } from "./scene-move-guides";
 
 type CesiumNS = typeof import("cesium");
+type TargetMoveState = {
+  removeController: (() => void) | null;
+  bridge: SceneTargetMoveBridge | null;
+  getHitContext: () => { Cesium: CesiumNS; mission: StudioMission; bridge: SceneTargetMoveBridge } | null;
+};
+const targetMoveStateByViewer = new WeakMap<Viewer, TargetMoveState>();
 type MutableRef<T> = { current: T };
 type WorldTerrainTriangle = readonly [
   import("cesium").Cartesian3,
@@ -63,6 +72,71 @@ export function createMissionSceneHandle({
   abortZdrag,
 }: MissionSceneHandleArgs): MissionSceneHandle {
   return {
+    syncTargetMoveGuides: () => {
+      const viewer = viewerRef.current;
+      const Cesium = cesiumRef.current;
+      if (!viewer || !Cesium || viewer.isDestroyed()) return;
+      const bridge = targetMoveStateByViewer.get(viewer)?.bridge;
+      if (bridge) syncMoveTargetGroundGuides(viewer, Cesium, missionRef.current, bridge.target);
+    },
+    setTargetMoveBridge: (bridge) => {
+      const viewer = viewerRef.current;
+      const Cesium = cesiumRef.current;
+      if (!viewer) return;
+      const existing = targetMoveStateByViewer.get(viewer);
+      existing?.removeController?.();
+      if (!bridge) {
+        targetMoveStateByViewer.delete(viewer);
+        if (Cesium && !viewer.isDestroyed()) clearMoveTargetGroundGuides(viewer);
+        return;
+      }
+      if (!Cesium || viewer.isDestroyed()) return;
+      const state: TargetMoveState = {
+        removeController: null,
+        bridge,
+        getHitContext: () => {
+          const current = targetMoveStateByViewer.get(viewer);
+          const currentCesium = cesiumRef.current;
+          return current?.bridge && currentCesium && !viewer.isDestroyed()
+            ? { Cesium: currentCesium, mission: missionRef.current, bridge: current.bridge }
+            : null;
+        },
+      };
+      targetMoveStateByViewer.set(viewer, state);
+      syncMoveTargetGroundGuides(viewer, Cesium, missionRef.current, bridge.target);
+      state.removeController = installTargetMoveCanvasController(
+        viewer,
+        (clientX, clientY, altitudeM) => {
+          const rect = viewer.canvas.getBoundingClientRect();
+          const canvasPos = new Cesium.Cartesian2(clientX - rect.left, clientY - rect.top);
+          const mission = missionRef.current;
+          const origin = missionOrigin(mission);
+          const ground = missionGroundElevation(viewer, Cesium, mission, origin, { x: 0, y: 0 });
+          const planePoint = Cesium.Cartesian3.fromDegrees(origin.lng, origin.lat, ground + altitudeM);
+          const frame = Cesium.Transforms.eastNorthUpToFixedFrame(
+            Cesium.Cartesian3.fromDegrees(origin.lng, origin.lat),
+          );
+          const up4 = Cesium.Matrix4.getColumn(frame, 2, new Cesium.Cartesian4());
+          const normal = Cesium.Cartesian3.normalize(
+            new Cesium.Cartesian3(up4.x, up4.y, up4.z),
+            new Cesium.Cartesian3(),
+          );
+          const ray = viewer.camera.getPickRay(canvasPos);
+          const denominator = ray ? Cesium.Cartesian3.dot(normal, ray.direction) : 0;
+          let hit = null;
+          if (viewer.scene.mode !== Cesium.SceneMode.SCENE2D && ray && Math.abs(denominator) > 0.08) {
+            const distance =
+              (Cesium.Cartesian3.dot(normal, planePoint) - Cesium.Cartesian3.dot(normal, ray.origin)) / denominator;
+            if (distance > 0) hit = Cesium.Ray.getPoint(ray, distance, new Cesium.Cartesian3());
+          }
+          hit ??= viewer.camera.pickEllipsoid(canvasPos, viewer.scene.globe.ellipsoid);
+          if (!hit) return null;
+          const geo = Cesium.Cartographic.fromCartesian(hit);
+          return lngLatToEnu(Cesium.Math.toDegrees(geo.longitude), Cesium.Math.toDegrees(geo.latitude), origin);
+        },
+        state.getHitContext,
+      );
+    },
     getCameraViewBasis: () => {
       const viewer = viewerRef.current;
       const Cesium = cesiumRef.current;
@@ -121,6 +195,33 @@ export function createMissionSceneHandle({
         right: Math.max(...projected.map((point) => point.x)),
         bottom: Math.max(...projected.map((point) => point.y)),
       };
+    },
+    pickPlaneEnu: (clientX, clientY, planeAltitudeM) => {
+      const viewer = viewerRef.current;
+      const Cesium = cesiumRef.current;
+      if (!viewer || !Cesium || viewer.isDestroyed()) return null;
+      const rect = viewer.canvas.getBoundingClientRect();
+      const canvasPos = new Cesium.Cartesian2(clientX - rect.left, clientY - rect.top);
+      const mission = missionRef.current;
+      const origin = missionOrigin(mission);
+      const ground = missionGroundElevation(viewer, Cesium, mission, origin, { x: 0, y: 0 });
+      const planePoint = Cesium.Cartesian3.fromDegrees(origin.lng, origin.lat, ground + planeAltitudeM);
+      const frame = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(origin.lng, origin.lat));
+      const up4 = Cesium.Matrix4.getColumn(frame, 2, new Cesium.Cartesian4());
+      const normal = Cesium.Cartesian3.normalize(new Cesium.Cartesian3(up4.x, up4.y, up4.z), new Cesium.Cartesian3());
+      const ray = viewer.camera.getPickRay(canvasPos);
+      const denominator = ray ? Cesium.Cartesian3.dot(normal, ray.direction) : 0;
+      let hit = null;
+      if (viewer.scene.mode !== Cesium.SceneMode.SCENE2D && ray && Math.abs(denominator) > 0.08) {
+        const distance =
+          (Cesium.Cartesian3.dot(normal, planePoint) - Cesium.Cartesian3.dot(normal, ray.origin)) / denominator;
+        if (distance > 0) hit = Cesium.Ray.getPoint(ray, distance, new Cesium.Cartesian3());
+      }
+      hit ??= viewer.camera.pickEllipsoid(canvasPos, viewer.scene.globe.ellipsoid);
+      if (!hit) return null;
+      const geo = Cesium.Cartographic.fromCartesian(hit);
+      const point = lngLatToEnu(Cesium.Math.toDegrees(geo.longitude), Cesium.Math.toDegrees(geo.latitude), origin);
+      return { x: point.x, y: point.y };
     },
     projectWindEnuPoints: (points) => {
       const viewer = viewerRef.current;
@@ -220,12 +321,14 @@ export function createMissionSceneHandle({
       const Cesium = cesiumRef.current;
       if (!viewer || !Cesium || viewer.isDestroyed()) return;
       const p = planRef.current;
+      const origin = missionOrigin(missionRef.current);
       let gx: number;
       let gy: number;
       let gz: number;
+      let simT = 0;
       if (p) {
-        const t = reducedRef.current ? Math.floor(clockRef.current) : clockRef.current;
-        const s = samplePlan(p, t);
+        simT = reducedRef.current ? Math.floor(clockRef.current) : clockRef.current;
+        const s = samplePlan(p, simT);
         gx = s.pos.x;
         gy = s.pos.y;
         gz = s.pos.z;
@@ -235,13 +338,12 @@ export function createMissionSceneHandle({
         gy = start.y;
         gz = Math.max(start.z, 0.5);
       }
-      const g = enuToLngLat(gx, gy, missionOrigin(missionRef.current));
-      const origin = missionOrigin(missionRef.current);
+      const g = enuToLngLat(gx, gy, origin);
       viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(
           g.lng,
           g.lat,
-          missionRenderedHeight(viewer, Cesium, missionRef.current, origin, {
+          missionRenderedHeightForSample(viewer, Cesium, missionRef.current, origin, p, simT, {
             x: gx,
             y: gy,
             z: gz + 55,

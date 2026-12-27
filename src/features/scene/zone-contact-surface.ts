@@ -1,4 +1,5 @@
 import type { Primitive, Viewer } from "cesium";
+import type { GeoOrigin } from "@/domain/mission-model";
 import { enuToLngLat } from "./mission-scene-helpers";
 
 export interface ZoneSurfacePoint {
@@ -19,6 +20,131 @@ type ContactPrimitive = Primitive & {
   _msSurfaceId?: string;
   _msSurfaceKey?: string;
 };
+
+interface ZoneWorldHeightCache {
+  surfaceIdentity: string;
+  heights: Map<string, number | null>;
+}
+
+const zoneWorldHeightCaches = new WeakMap<Viewer, ZoneWorldHeightCache>();
+const ZONE_HEIGHT_CACHE_LIMIT = 4_096;
+const ZONE_HEIGHT_QUANTIZATION_M = 0.1;
+
+export function clearZoneWorldHeightCache(viewer: Viewer): void {
+  zoneWorldHeightCaches.delete(viewer);
+}
+
+export function sampleZoneWorldHeights(
+  viewer: Viewer,
+  Cesium: CesiumNS,
+  origin: GeoOrigin,
+  points: readonly ZoneSurfacePoint[],
+  enabled: boolean,
+  worldModelSurfaceKey = "",
+  worldType: "2D" | "3D" = "3D",
+): (number | null)[] {
+  if (!enabled || !viewer.scene.sampleHeightSupported || points.length === 0) return points.map(() => null);
+  const surfaceIdentity = `${worldModelSurfaceKey}|${worldType}|${origin.lat.toFixed(7)},${origin.lng.toFixed(7)}`;
+  let cache = zoneWorldHeightCaches.get(viewer);
+  if (!cache || cache.surfaceIdentity !== surfaceIdentity) {
+    cache = { surfaceIdentity, heights: new Map() };
+    zoneWorldHeightCaches.set(viewer, cache);
+  }
+  const pointKeys = points.map(
+    (point) =>
+      `${Math.round(point.x / ZONE_HEIGHT_QUANTIZATION_M)},${Math.round(point.y / ZONE_HEIGHT_QUANTIZATION_M)}`,
+  );
+  const missingByKey = new Map<string, ZoneSurfacePoint>();
+  pointKeys.forEach((key, index) => {
+    if (!cache?.heights.has(key)) {
+      const point = points[index];
+      if (point) missingByKey.set(key, point);
+    }
+  });
+  if (missingByKey.size === 0) return pointKeys.map((key) => cache?.heights.get(key) ?? null);
+  const primitives = viewer.scene.primitives as unknown as {
+    length?: number;
+    get?: (index: number) => { _msSurfaceRole?: string; show?: boolean; ready?: boolean } | undefined;
+  };
+  const hidden: Array<{ primitive: { show?: boolean }; previous: boolean }> = [];
+  let hasReadyWorld = false;
+  for (let index = 0; index < (primitives.length ?? 0); index += 1) {
+    const primitive = primitives.get?.(index);
+    if (primitive?._msSurfaceRole === "world") hasReadyWorld ||= primitive.ready !== false;
+    else if (primitive && primitive.show !== false) hidden.push({ primitive, previous: primitive.show ?? true });
+  }
+  if (!hasReadyWorld) {
+    return pointKeys.map((key) => cache?.heights.get(key) ?? null);
+  }
+  const globeShow = viewer.scene.globe?.show;
+  try {
+    for (const item of hidden) item.primitive.show = false;
+    if (viewer.scene.globe) viewer.scene.globe.show = false;
+    missingByKey.forEach((point, key) => {
+      const geo = enuToLngLat(point.x, point.y, origin);
+      try {
+        const height = viewer.scene.sampleHeight(Cesium.Cartographic.fromDegrees(geo.lng, geo.lat));
+        cache?.heights.set(
+          key,
+          typeof height === "number" && Number.isFinite(height) && Math.abs(height) < 10000 ? height : null,
+        );
+      } catch {
+        cache?.heights.set(key, null);
+      }
+    });
+  } finally {
+    for (const item of hidden) item.primitive.show = item.previous;
+    if (viewer.scene.globe && typeof globeShow === "boolean") viewer.scene.globe.show = globeShow;
+  }
+  while (cache.heights.size > ZONE_HEIGHT_CACHE_LIMIT) {
+    const oldest = cache.heights.keys().next().value;
+    if (oldest === undefined) break;
+    cache.heights.delete(oldest);
+  }
+  return pointKeys.map((key) => cache?.heights.get(key) ?? null);
+}
+
+export function buildDrapedZoneWall(
+  Cesium: CesiumNS,
+  origin: GeoOrigin,
+  ring: readonly ZoneSurfacePoint[],
+  groundHeights: readonly number[],
+  centerGround: number,
+  offset: number,
+  topHeight: number,
+) {
+  const positions: number[] = [];
+  const minimumHeights: number[] = [];
+  const maximumHeights: number[] = [];
+  for (let index = 0; index <= ring.length; index += 1) {
+    const ringIndex = index % ring.length;
+    const point = ring[ringIndex];
+    if (!point) continue;
+    const geo = enuToLngLat(point.x, point.y, origin);
+    positions.push(geo.lng, geo.lat);
+    minimumHeights.push((groundHeights[ringIndex] ?? centerGround) + offset - 0.25);
+    maximumHeights.push(topHeight);
+  }
+  return { positions: Cesium.Cartesian3.fromDegreesArray(positions), minimumHeights, maximumHeights };
+}
+
+export function buildZoneRingPositions(
+  Cesium: CesiumNS,
+  origin: GeoOrigin,
+  ring: readonly ZoneSurfacePoint[],
+  heights: readonly number[],
+  close = false,
+) {
+  const flat = ring.flatMap((point, index) => {
+    const geo = enuToLngLat(point.x, point.y, origin);
+    return [geo.lng, geo.lat, heights[index] ?? 0];
+  });
+  if (close && ring[0]) {
+    const geo = enuToLngLat(ring[0].x, ring[0].y, origin);
+    flat.push(geo.lng, geo.lat, heights[0] ?? 0);
+  }
+  return Cesium.Cartesian3.fromDegreesArrayHeights(flat);
+}
 
 const MIN_CELL_SIZE_M = 1.5;
 const MAX_CELLS_PER_ZONE = 25_000;

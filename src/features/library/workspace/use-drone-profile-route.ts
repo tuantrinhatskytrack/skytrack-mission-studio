@@ -4,7 +4,17 @@ import { newDroneProfile } from "@/features/library/database/drone-store";
 import type { LibraryResourceEditor } from "./use-library-resource-editors";
 import { canManageDroneProfile } from "./use-drone-profile-access";
 
-type DroneEditorRoute = { mode: "create" } | { mode: "edit"; droneId: string };
+type DroneEditorRoute = { mode: "create" } | { mode: "edit" | "detail"; droneId: string };
+
+export function isDroneEditorForProfile(
+  editor: LibraryResourceEditor<WorkspaceDroneProfile>,
+  profile: WorkspaceDroneProfile,
+  mode: "edit" | "detail" = "edit",
+) {
+  return (
+    editor?.mode === mode && editor.profile.id === profile.id && editor.profile.workspaceId === profile.workspaceId
+  );
+}
 
 export function useDroneProfileRoute({
   route,
@@ -33,7 +43,7 @@ export function useDroneProfileRoute({
       return;
     }
     if (route.mode === "create") {
-      if (editor?.mode !== "create") {
+      if (editor?.mode !== "create" || editor.profile.workspaceId !== workspaceId) {
         setEditor({
           mode: "create",
           profile: newDroneProfile(createId(), workspaceId),
@@ -48,13 +58,18 @@ export function useDroneProfileRoute({
       onNavigate();
       return;
     }
-    if (!canManageDroneProfile(profile, currentUserName)) {
-      setEditor(null);
-      onAnnounce("This drone is read-only because you do not own it.");
-      onNavigate();
+    if (route.mode === "detail") {
+      if (!isDroneEditorForProfile(editor, profile, "detail")) {
+        setEditor({ mode: "detail", profile });
+      }
       return;
     }
-    if (editor?.mode !== "edit" || editor.profile.id !== profile.id) {
+    if (!canManageDroneProfile(profile, currentUserName)) {
+      setEditor({ mode: "detail", profile });
+      onAnnounce("This drone is read-only because you do not own it.");
+      return;
+    }
+    if (!isDroneEditorForProfile(editor, profile)) {
       setEditor({ mode: "edit", profile });
     }
   }, [createId, currentUserName, editor, onAnnounce, onNavigate, profiles, route, setEditor, workspaceId]);

@@ -24,6 +24,12 @@ import { missionRenderedHeight } from "./mission-ground-elevation";
 type CesiumNS = typeof import("cesium");
 type MutableRef<T> = { current: T };
 
+function solidColorMaterial(Cesium: CesiumNS, color: import("cesium").Color) {
+  if (Cesium.ColorMaterialProperty) return new Cesium.ColorMaterialProperty(color);
+  // Lightweight scene test doubles may expose only ConstantProperty.
+  return new Cesium.ConstantProperty(color) as unknown as import("cesium").MaterialProperty;
+}
+
 export interface SceneFrustumGeometry {
   compactBase: Cartesian3[];
   expandedBase: Cartesian3[];
@@ -51,6 +57,7 @@ export interface HoverGuide {
   clearPhotoHover(): void;
   hideWaypointGroundGuide(): void;
   updateWaypointGroundGuide(id: string | null): void;
+  updatePositionGroundGuide(point: Cartesian3 | null): void;
   clearWaypointHover(): void;
 }
 
@@ -115,31 +122,11 @@ export function createHoverGuide(deps: HoverGuideDeps): HoverGuide {
     if (label) label.show = false;
     viewer.scene.requestRender();
   };
-  const updateWaypointGroundGuide = (id: string | null) => {
-    if (!id || viewer.isDestroyed()) {
+  const updatePositionGroundGuide = (point: Cartesian3 | null) => {
+    if (!point || viewer.isDestroyed()) {
       hideWaypointGroundGuide();
       return;
     }
-    const waypoint = missionRef.current.waypoints.find((item) => item.id === id);
-    if (!waypoint) {
-      hideWaypointGroundGuide();
-      return;
-    }
-    hoveredWaypointRef.current = id;
-    const marker = viewer.entities.getById(`ms-wp-${id}`);
-    const markerPosition = marker?.position?.getValue(viewer.clock.currentTime) as unknown as Cartesian3 | undefined;
-    const point =
-      markerPosition ??
-      (() => {
-        const mission = missionRef.current;
-        const origin = missionOrigin(mission);
-        const geo = enuToLngLat(waypoint.x, waypoint.y, origin);
-        return Cesium.Cartesian3.fromDegrees(
-          geo.lng,
-          geo.lat,
-          missionRenderedHeight(viewer, Cesium, mission, origin, waypoint),
-        );
-      })();
     const cartographic = Cesium.Cartographic.fromCartesian(point);
     if (
       !cartographic ||
@@ -153,7 +140,7 @@ export function createHoverGuide(deps: HoverGuideDeps): HoverGuide {
     const groundHeight = visibleGroundHeightAt(point);
     const surface = Cesium.Cartesian3.fromRadians(cartographic.longitude, cartographic.latitude, groundHeight);
     const linePositions = [point, surface];
-    const guideColor = safeColor(Cesium, themeColor("--primary"), "--primary", 0.9);
+    const guideColor = safeColor(Cesium, themeColor("--primary"), "--primary", 0.92);
     const arrowColor = safeColor(Cesium, themeColor("--destructive"), "--destructive", 0.96);
     const guide =
       viewer.entities.getById(WAYPOINT_GROUND_GUIDE_ID) ??
@@ -165,19 +152,21 @@ export function createHoverGuide(deps: HoverGuideDeps): HoverGuide {
           width: 2,
           arcType: Cesium.ArcType.NONE,
           clampToGround: false,
-          material: new Cesium.PolylineDashMaterialProperty({
-            color: guideColor,
-            dashLength: 12,
-          }),
+          material: solidColorMaterial(Cesium, guideColor),
           depthFailMaterial: new Cesium.PolylineDashMaterialProperty({
-            color: guideColor,
-            dashLength: 12,
+            color: safeColor(Cesium, themeColor("--primary"), "--primary", 0.3),
+            dashLength: 10,
           }),
         },
       });
     const guideLine = guide.polyline;
     if (guideLine) {
       guideLine.positions = new Cesium.ConstantProperty(linePositions);
+      guideLine.material = solidColorMaterial(Cesium, guideColor);
+      guideLine.depthFailMaterial = new Cesium.PolylineDashMaterialProperty({
+        color: safeColor(Cesium, themeColor("--primary"), "--primary", 0.3),
+        dashLength: 10,
+      });
       guide.show = true;
     }
     const height = Math.abs(cartographic.height - groundHeight);
@@ -267,6 +256,28 @@ export function createHoverGuide(deps: HoverGuideDeps): HoverGuide {
     }
     viewer.scene.requestRender();
   };
+  const updateWaypointGroundGuide = (id: string | null) => {
+    if (!id || viewer.isDestroyed()) return hideWaypointGroundGuide();
+    const waypoint = missionRef.current.waypoints.find((item) => item.id === id);
+    if (!waypoint) return hideWaypointGroundGuide();
+    hoveredWaypointRef.current = id;
+    const marker = viewer.entities.getById(`ms-wp-${id}`);
+    const point = marker?.position?.getValue(viewer.clock.currentTime) as unknown as Cartesian3 | undefined;
+    if (point) updatePositionGroundGuide(point);
+    else {
+      const mission = missionRef.current;
+      const origin = missionOrigin(mission);
+      const geo = enuToLngLat(waypoint.x, waypoint.y, origin);
+      updatePositionGroundGuide(
+        Cesium.Cartesian3.fromDegrees(
+          geo.lng,
+          geo.lat,
+          missionRenderedHeight(viewer, Cesium, mission, origin, waypoint),
+        ),
+      );
+    }
+    hoveredWaypointRef.current = id;
+  };
   const clearWaypointHover = () => hideWaypointGroundGuide();
 
   return {
@@ -274,6 +285,7 @@ export function createHoverGuide(deps: HoverGuideDeps): HoverGuide {
     clearPhotoHover,
     hideWaypointGroundGuide,
     updateWaypointGroundGuide,
+    updatePositionGroundGuide,
     clearWaypointHover,
   };
 }
