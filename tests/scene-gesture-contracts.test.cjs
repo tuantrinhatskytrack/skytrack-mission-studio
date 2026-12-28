@@ -1123,6 +1123,147 @@ test("authored route segment hover insertion is limited to the select tool", () 
   }
 });
 
+test("WP(+) midpoint marker stays hidden near endpoints and away from the edge, showing only on interior edge hover", () => {
+  const harness = createHarness();
+  try {
+    harness.state.toolRef.current = "avoid";
+    harness.state.pendingPointsRef.current = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ];
+    harness.entityCollection.add({ id: "ms-pending-insert-1", show: false });
+    harness.edit.install();
+    const hover = createHoverFlow({
+      viewer: harness.viewer,
+      Cesium: harness.Cesium,
+      state: harness.state,
+      canvasPosition: (position) => position,
+      surface: { pickAtDrawingAltitude: () => null },
+      hoverGuide: { setPhotoEmphasis() {}, updateWaypointGroundGuide() {} },
+      pointDrag: { isZdragActive: () => false, previewZdrag() {} },
+      avoidHeightDrag: { isActive: () => false, preview() {} },
+    });
+
+    hover({ endPosition: cartesian2At(100, 100) });
+    assert.equal(harness.entities.get("ms-pending-insert-1").show, false, "endpoint WP1 keeps (+) hidden");
+
+    hover({ endPosition: cartesian2At(110.5, 100) });
+    assert.equal(harness.entities.get("ms-pending-insert-1").show, false, "past endpoint WP2 keeps (+) hidden");
+
+    hover({ endPosition: cartesian2At(100.5, 100) });
+    assert.equal(harness.entities.get("ms-pending-insert-1").show, false, "within 12% of WP1 keeps (+) hidden");
+
+    hover({ endPosition: cartesian2At(105, 100) });
+    assert.equal(harness.entities.get("ms-pending-insert-1").show, true, "interior edge hover reveals (+)");
+
+    // Switch to select mode with SceneTransforms screen projection (100px long edge: A=(100,100), B=(200,100))
+    harness.state.toolRef.current = "select";
+    harness.mission.waypoints.push({ id: "wp2", x: 10, y: 0, z: START_HEIGHT, action: { kind: "photo" } });
+    harness.entityCollection.add({ id: "ms-route-insert-1", show: false });
+    const origin = missionOrigin(harness.mission);
+    const left = enuToLngLat(0, 0, origin);
+    const right = enuToLngLat(10, 0, origin);
+    harness.Cesium.SceneTransforms = {
+      worldToWindowCoordinates: (_scene, point) => {
+        if (Math.abs(point.x - left.lng) < 1e-9) return { x: 100, y: 100 };
+        if (Math.abs(point.x - right.lng) < 1e-9) return { x: 200, y: 100 };
+        return undefined;
+      },
+    };
+
+    hover({ endPosition: cartesian2At(150, 118) });
+    assert.equal(harness.entities.get("ms-route-insert-1").show, false, "18 px away from edge keeps (+) hidden");
+
+    hover({ endPosition: cartesian2At(108, 100) });
+    assert.equal(harness.entities.get("ms-route-insert-1").show, false, "8 px from WP1 dot keeps (+) hidden");
+
+    hover({ endPosition: cartesian2At(150, 104) });
+    assert.equal(harness.entities.get("ms-route-insert-1").show, true, "4 px onto interior edge shows (+)");
+  } finally {
+    harness.cleanup();
+  }
+});
+
+test("Area drawing keeps ruler active in 2D, solves sloped terrain rays, and snaps nearStart by screen pixel", () => {
+  const { solveRayAtDrawingAltitude } = require("../src/features/scene/scene-drawing-plane-pick.ts");
+  const { sampleMissionTerrainElevation } = require("../src/features/scene/mapspace-terrain-provider.ts");
+  const realCesium = require("cesium");
+  const slopeMission = {
+    ...emptyMission(),
+    worldType: "2D",
+    origin: { lat: 37.5, lng: -122.0 },
+    terrainLayer: {
+      name: "GEDTM30 slope",
+      bbox: [-122.01, 37.49, -121.99, 37.51],
+      gridSize: 2,
+      baseElevationM: 100,
+      widthM: 1800,
+      sourceResolutionM: 30,
+      // West=0m, East=+200m uphill slope (NW, NE, SW, SE)
+      elevationsM: [0, 200, 0, 200],
+    },
+  };
+  const eastEnu = realCesium.Transforms.eastNorthUpToFixedFrame(
+    realCesium.Cartesian3.fromDegrees(slopeMission.origin.lng, slopeMission.origin.lat, 0),
+  );
+  const camEnu = new realCesium.Cartesian3(-200, 0, 600);
+  const targetSlope = sampleMissionTerrainElevation(realCesium, slopeMission.terrainLayer, -121.996, 37.5);
+  const camPos = realCesium.Matrix4.multiplyByPoint(eastEnu, camEnu, new realCesium.Cartesian3());
+  const aimPos = realCesium.Cartesian3.fromDegrees(-121.996, 37.5, targetSlope + 5);
+  const dir = realCesium.Cartesian3.normalize(
+    realCesium.Cartesian3.subtract(aimPos, camPos, new realCesium.Cartesian3()),
+    new realCesium.Cartesian3(),
+  );
+  const hit = solveRayAtDrawingAltitude({
+    viewer: {
+      camera: { getPickRay: () => new realCesium.Ray(camPos, dir) },
+      scene: { globe: { getHeight: () => 0 } },
+    },
+    Cesium: realCesium,
+    mission: slopeMission,
+    position: new realCesium.Cartesian2(100, 100),
+    planeAlt: 5,
+    pickVisibleSurface: () => undefined,
+  });
+  assert.ok(hit, "solves ray intersection on sloped terrain");
+  const hitCarto = realCesium.Cartographic.fromCartesian(hit);
+  const expectedTerrain = sampleMissionTerrainElevation(
+    realCesium,
+    slopeMission.terrainLayer,
+    realCesium.Math.toDegrees(hitCarto.longitude),
+    realCesium.Math.toDegrees(hitCarto.latitude),
+  );
+  assert.ok(Math.abs(hitCarto.height - (expectedTerrain + 5)) < 0.05, "picked height tracks terrain + planeAlt");
+
+  const harness = createHarness();
+  try {
+    harness.state.toolRef.current = "area";
+    harness.state.pendingPointsRef.current = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+    ];
+    harness.entityCollection.add({ id: "ms-pending-0", position: { getValue: () => ({ x: -117, y: 34, z: 0 }) } });
+    harness.Cesium.SceneTransforms = {
+      worldToWindowCoordinates: () => ({ x: 200, y: 200 }),
+    };
+    const hover = createHoverFlow({
+      viewer: harness.viewer,
+      Cesium: harness.Cesium,
+      state: harness.state,
+      canvasPosition: (position) => position,
+      surface: { pickAtDrawingAltitude: () => harness.Cesium.Cartesian3.fromDegrees(-116.999, 34, 0) },
+      hoverGuide: { setPhotoEmphasis() {}, updateWaypointGroundGuide() {} },
+      pointDrag: { isZdragActive: () => false, previewZdrag() {} },
+      avoidHeightDrag: { isActive: () => false, preview() {} },
+    });
+    hover({ endPosition: cartesian2At(206, 206) });
+    assert.equal(harness.recorder.argsOf("onDraftHover").at(-1)[1], true, "nearStart snaps via 14px screen radius");
+  } finally {
+    harness.cleanup();
+  }
+});
+
 test("committed zone picks pass through drawing tools and remain selectable in select mode", () => {
   for (const tool of ["route", "area", "avoid", "inclusion"]) {
     const harness = createHarness();

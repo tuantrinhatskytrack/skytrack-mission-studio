@@ -8,7 +8,6 @@
 
 import type { Cartesian2, Cartesian3, Ray, Viewer } from "cesium";
 import {
-  getAreaFlightAltitudeM,
   missionOrigin,
   type GeoOrigin,
   type SceneTool,
@@ -16,7 +15,8 @@ import {
   type SurfaceRay,
 } from "@/domain/mission-model";
 import { enuToLngLat, lngLatToEnu } from "./mission-scene-helpers";
-import { missionGroundElevation, missionRenderedHeight } from "./mission-ground-elevation";
+import { missionGroundElevation } from "./mission-ground-elevation";
+import { solveRayAtDrawingAltitude } from "./scene-drawing-plane-pick";
 
 type CesiumNS = typeof import("cesium");
 type MutableRef<T> = { current: T };
@@ -231,33 +231,19 @@ export function createSurfacePick(deps: SurfacePickDeps): SurfacePick {
   const drawingPlaneAltitude = (activeTool: SceneTool): number => {
     const currentMission = missionRef.current;
     if (activeTool === "route") return Math.max(drawAltRef.current, currentMission.takeoffAltM, 0.5);
-    if (activeTool === "area") {
-      if (currentMission.worldType === "2D")
-        return getAreaFlightAltitudeM({ baseAltM: 0 }, currentMission.takeoffAltM, "2D");
-      return Math.max(0, drawAltRef.current);
-    }
-    if (activeTool === "avoid") return Math.max(0, drawAltRef.current);
+    if (activeTool === "area") return Math.max(0, drawAltRef.current);
+    if (activeTool === "avoid" || activeTool === "inclusion") return Math.max(0, drawAltRef.current);
     return 0;
   };
-  const pickAtDrawingAltitude = (position: Cartesian2, activeTool: SceneTool): Cartesian3 | undefined => {
-    const ray = viewer.camera.getPickRay(position);
-    if (!ray) return undefined;
-    const originGeo = missionOrigin(missionRef.current);
-    const mission = missionRef.current;
-    const planePoint = Cesium.Cartesian3.fromDegrees(
-      originGeo.lng,
-      originGeo.lat,
-      missionRenderedHeight(viewer, Cesium, mission, originGeo, {
-        x: 0,
-        y: 0,
-        z: drawingPlaneAltitude(activeTool),
-      }),
-    );
-    const normal = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(planePoint, new Cesium.Cartesian3());
-    const plane = new Cesium.Plane(normal, -Cesium.Cartesian3.dot(normal, planePoint));
-    const hit = Cesium.IntersectionTests.rayPlane(ray, plane, new Cesium.Cartesian3());
-    return hit && Number.isFinite(hit.x) && Number.isFinite(hit.y) && Number.isFinite(hit.z) ? hit : undefined;
-  };
+  const pickAtDrawingAltitude = (position: Cartesian2, activeTool: SceneTool): Cartesian3 | undefined =>
+    solveRayAtDrawingAltitude({
+      viewer,
+      Cesium,
+      mission: missionRef.current,
+      position,
+      planeAlt: drawingPlaneAltitude(activeTool),
+      pickVisibleSurface,
+    });
   const visibleGroundHeightAt = (point: Cartesian3): number => {
     const cartographic = Cesium.Cartographic.fromCartesian(point);
     if (!cartographic || !Number.isFinite(cartographic.longitude) || !Number.isFinite(cartographic.latitude)) return 0;
@@ -383,16 +369,26 @@ export function createSurfacePick(deps: SurfacePickDeps): SurfacePick {
   };
 }
 
-/* Closest approach between a pick ray and segment j of a polyline
-   (Ericson 5.1.9, clamped to the segment). Callers own the endpoint filter,
-   scan length and execution order; this helper preserves the original
-   strict `d < best` comparison and initial threshold. */
+/* Closest approach between a pick ray and interior segment j of a polyline
+   (Ericson 5.1.9, restricted to interior parameter bounds so endpoints never
+   trigger edge-hover). When Cesium SceneTransforms is available and `screen`
+   context is provided, enforces screen-pixel accuracy along the edge too. */
+export interface SegmentHoverScreenOptions {
+  scene: Viewer["scene"];
+  cursor: { x: number; y: number };
+  maxDistancePx?: number;
+  endpointClearancePx?: number;
+  minSegmentPx?: number;
+  interiorPadding?: number;
+}
+
 export function closestSegmentToRay(
   Cesium: CesiumNS,
   ray: { origin: Cartesian3; direction: Cartesian3 },
   count: number,
   endpoint: (index: number) => Cartesian3 | null,
   thresholdMeters: number,
+  screen?: SegmentHoverScreenOptions,
 ): number | null {
   const o = ray.origin;
   const u = new Cesium.Cartesian3();
@@ -402,12 +398,39 @@ export function closestSegmentToRay(
   const pSeg = new Cesium.Cartesian3();
   const scaled = new Cesium.Cartesian3();
   Cesium.Cartesian3.normalize(ray.direction, u);
-  let best = thresholdMeters;
+  const interiorPadding = screen?.interiorPadding ?? 0.12;
+  const worldToWindow = screen ? Cesium.SceneTransforms?.worldToWindowCoordinates : undefined;
+  const useScreen = typeof worldToWindow === "function" && screen != null;
+  const maxDistancePx = screen?.maxDistancePx ?? 10;
+  const endpointClearancePx = screen?.endpointClearancePx ?? 14;
+  const minSegmentPx = screen?.minSegmentPx ?? 28;
+  let best = useScreen ? maxDistancePx : thresholdMeters;
   let closest: number | null = null;
   for (let j = 1; j < count; j += 1) {
     const A = endpoint(j - 1);
     const B = endpoint(j);
     if (!A || !B) continue;
+    if (useScreen && screen) {
+      const pA = worldToWindow(screen.scene, A);
+      const pB = worldToWindow(screen.scene, B);
+      if (!pA || !pB) continue;
+      const segDx = pB.x - pA.x;
+      const segDy = pB.y - pA.y;
+      const segLenPx = Math.hypot(segDx, segDy);
+      if (segLenPx < minSegmentPx) continue;
+      const mx = screen.cursor.x;
+      const my = screen.cursor.y;
+      if (Math.hypot(mx - pA.x, my - pA.y) < endpointClearancePx) continue;
+      if (Math.hypot(mx - pB.x, my - pB.y) < endpointClearancePx) continue;
+      const tScreen = ((mx - pA.x) * segDx + (my - pA.y) * segDy) / (segLenPx * segLenPx);
+      if (tScreen < interiorPadding || tScreen > 1 - interiorPadding) continue;
+      const perpPx = Math.abs((mx - pA.x) * segDy - (my - pA.y) * segDx) / segLenPx;
+      if (perpPx < best) {
+        best = perpPx;
+        closest = j;
+      }
+      continue;
+    }
     Cesium.Cartesian3.subtract(B, A, v);
     Cesium.Cartesian3.subtract(o, A, w0);
     const a11 = Cesium.Cartesian3.dot(u, u);
@@ -417,16 +440,9 @@ export function closestSegmentToRay(
     const b2 = Cesium.Cartesian3.dot(v, w0);
     const det = a11 * a22 - a12 * a12;
     if (Math.abs(det) < 1e-12 || a22 < 1e-12) continue;
-    let s = (b1 * a22 - b2 * a12) / det;
-    let t = (a11 * b2 - a12 * b1) / det;
-    if (s < 0) s = 0;
-    if (t < 0) {
-      t = 0;
-      s = Math.max(0, b1 / a11);
-    } else if (t > 1) {
-      t = 1;
-      s = Math.max(0, (b1 - a12) / a11);
-    }
+    const s = (b1 * a22 - b2 * a12) / det;
+    const t = (a11 * b2 - a12 * b1) / det;
+    if (s < 0 || t <= interiorPadding || t >= 1 - interiorPadding) continue;
     Cesium.Cartesian3.multiplyByScalar(u, s, scaled);
     Cesium.Cartesian3.add(o, scaled, pRay);
     Cesium.Cartesian3.multiplyByScalar(v, t, scaled);

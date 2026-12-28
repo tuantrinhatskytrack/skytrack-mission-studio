@@ -30,7 +30,7 @@ import {
   themeColor,
   type SceneToken,
 } from "./mission-scene-helpers";
-import { missionRenderedHeight } from "./mission-ground-elevation";
+import { missionGroundElevation, missionRenderedHeight } from "./mission-ground-elevation";
 import { resolveDroneCameraProfile } from "@/shared/drone-camera";
 import { clearZoneContactSurfaces } from "./zone-contact-surface";
 import { beginDraftEntitySync, finishDraftEntitySync, syncDraftEntity } from "./scene-draft-entities";
@@ -46,9 +46,12 @@ import { renderDraftZoneSurface } from "./zone-surface-render";
 
 type CesiumNS = typeof import("cesium");
 
+const lastPendingPointCount = new WeakMap<Viewer, number>();
+
 export function clearDraftOverlayCache(viewer: Viewer): void {
   clearDraftGroundCache(viewer);
   clearDraftFloorCache(viewer);
+  lastPendingPointCount.delete(viewer);
 }
 
 export function syncDraftOverlay(
@@ -77,6 +80,9 @@ export function syncDraftOverlay(
   const cssColor = (varName: SceneToken, alpha: number): import("cesium").Color =>
     safeColor(Cesium, themeColor(varName), varName, alpha);
   const entitySync = beginDraftEntitySync();
+  const prevCount = lastPendingPointCount.get(viewer);
+  const preserveInsertHover = prevCount === draftPoints.length;
+  lastPendingPointCount.set(viewer, draftPoints.length);
   if (draftPoints.length === 0) clearDraftGroundCache(viewer);
   if (showPlane) {
     syncDraftFloor({
@@ -207,7 +213,7 @@ export function syncDraftOverlay(
             y: (a.y + b.y) / 2,
             z: (aZ + bZ) / 2,
           };
-          const prevInsert = viewer.entities.getById(`ms-pending-insert-${j}`);
+          const prevInsert = preserveInsertHover ? viewer.entities.getById(`ms-pending-insert-${j}`) : undefined;
           syncDraftEntity(entitySync, viewer, Cesium, {
             id: `ms-pending-insert-${j}`,
             show: prevInsert ? Boolean(prevInsert.show) : false,
@@ -413,9 +419,15 @@ export function syncDraftOverlay(
         );
         const traversal = generateAreaTraversal(previewArea, lanes);
         if (traversal.length >= 2) {
+          const areaGround = Math.max(
+            0,
+            ...[...ring, ...traversal].map((point) =>
+              missionGroundElevation(viewer, Cesium, missionSnap, origin, point),
+            ),
+          );
           const flat = traversal.flatMap((point) => {
             const g = enuToLngLat(point.x, point.y, origin);
-            return [g.lng, g.lat, renderedHeight({ ...point, z: draftOutlineAlt + 0.1 })];
+            return [g.lng, g.lat, areaGround + draftOutlineAlt + 0.1];
           });
           syncDraftEntity(entitySync, viewer, Cesium, {
             id: "ms-pending-area-traversal",
