@@ -3742,6 +3742,39 @@
       "status": "IN_PROGRESS",
       "task": "T-769",
       "evidence": null
+    },
+    {
+      "id": "F166",
+      "behavior": "Create a 2D Mission with an explicit location, optional map features and one valid terrain state; import map data in the existing wizard panel and restore the selected origin and terrain on reopen.",
+      "source": "specs/world-2d-setup.md#f166",
+      "depends_on": ["F020", "F030", "F031"],
+      "verification": {
+        "kind": "INSPECTION",
+        "procedure": "Inspect World 2D location, terrain, import, restore and accessibility behavior against the eight manual cases in specs/world-2d-setup.md.",
+        "expected": "All eight cases meet the specified behavior; existing 3D and Library import remain operable, and no unrelated Workspace records change."
+      },
+      "checks": {
+        "STATIC": {
+          "applicability": "REQUIRED",
+          "procedure": "Inspect the World 2D wizard, terrain resolver, import panel, persistence adapters and run node scripts/check-product-contracts.cjs.",
+          "expected": "The eight A1–A8 cases trace to the implementation; state ownership and source precedence are shared across UI and submission paths.",
+          "reason": "The feature spans wizard UI, asynchronous terrain work, import, and mission persistence."
+        },
+        "RUNTIME": {
+          "applicability": "REQUIRED",
+          "procedure": "Inspect World 2D location, terrain, import, restore and accessibility behavior against the eight manual cases in specs/world-2d-setup.md.",
+          "expected": "All eight cases meet the specified behavior; existing 3D and Library import remain operable, and no unrelated Workspace records change."
+        },
+        "SYSTEM": {
+          "applicability": "REQUIRED",
+          "procedure": "In a disposable local profile, run A1–A8 through the Create Mission UI, reload saved missions, and compare unrelated Workspace records before and after.",
+          "expected": "All eight cases meet the specified behavior; existing 3D and Library import remain operable, and no unrelated Workspace records change.",
+          "reason": "The behavior crosses wizard interaction, local persistence, Library dataset import, and Studio reopen."
+        }
+      },
+      "status": "IN_PROGRESS",
+      "task": "T-804",
+      "evidence": null
     }
   ]
 }

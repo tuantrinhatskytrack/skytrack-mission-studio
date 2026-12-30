@@ -32,6 +32,7 @@ import { getSharedProject, getWorkspace } from "@/features/library/workspace/wor
 import { missionStudioRoutePath, parseMissionStudioRoute, type MissionStudioRoute } from "@/features/library/router";
 import { parseMissionViewSearch } from "./mission-view-url";
 import type { AppTab } from "./studio-left-rail";
+import { resolveInitialMissionBasemapStyle } from "./use-studio-basemap-state";
 import type { MissionBasemapStyle } from "@/shared/map-tiles";
 import { createLibraryNavigate, libraryRouteState } from "./library-route-navigation";
 import { resolveMissionBlockCameraProfile } from "@/shared/drone-camera";
@@ -227,17 +228,14 @@ export function useStudioRouting({
       const mapSceneLayer = normalizeMissionMapSceneLayer(record.mission.mapSceneLayer);
       const preserveSavedOrigin = Boolean(coverageId && record.mission.missionData && !snapshotWarning);
       restored = restoreMissionWorldLayers(
+        record.mission.missionData && !snapshotWarning ? restored : { ...restored, origin: undefined },
         {
-          ...restored,
-          id: record.mission.id,
-          name: record.mission.name,
-          ...(record.mission.world ? { world: record.mission.world } : {}),
-          ...(record.mission.worldType ? { worldType: record.mission.worldType } : {}),
-          ...(record.mission.worldId ? { worldId: record.mission.worldId } : {}),
-          ...(record.mission.vehicle ? { vehicle: record.mission.vehicle } : {}),
-          ...(record.mission.droneId ? { droneId: record.mission.droneId } : {}),
+          terrainLayer,
+          mapSceneLayer: mapSceneLayer ?? undefined,
+          preserveOrigin: preserveSavedOrigin,
+          libraryOrigin: record.mission.origin,
+          identity: record.mission,
         },
-        { terrainLayer, mapSceneLayer: mapSceneLayer ?? undefined, preserveOrigin: preserveSavedOrigin },
       );
 
       restored = {
@@ -261,11 +259,7 @@ export function useStudioRouting({
       );
 
       setLibraryEntry(entry);
-      if (record.mission.basemapStyle) {
-        setBasemapStyle(record.mission.basemapStyle);
-      } else if (mapSceneLayer) {
-        setBasemapStyle("basic");
-      }
+      setBasemapStyle(resolveInitialMissionBasemapStyle(record.mission.basemapStyle, Boolean(mapSceneLayer)));
       setWorkspaceDroneProfiles(loadDroneProfiles().filter((profile) => profile.workspaceId === entry.workspaceId));
       dispatchDocument({ type: "load", restored });
       setSelection(null);
